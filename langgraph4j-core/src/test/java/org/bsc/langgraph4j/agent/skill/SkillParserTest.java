@@ -127,6 +127,62 @@ class SkillParserTest {
                 line2""", parser.getContent());
     }
 
+    private static Map<String, Object> frontMatterOf(String blockHeader) {
+        return SkillParser.of("""
+                ---
+                name: demo-skill
+                description: %s
+                  Use this skill when: the user asks
+                  for a diagram
+
+                  Other cases:
+                    - flowchart
+                    - sequence
+                  as needed
+                allowed-tools: Read
+                ---
+                # Body
+                """.formatted(blockHeader)).getFrontMatter().values();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"|", "|-", "|+", "|2", "|2-", "|-2", "| # comment"})
+    void parsesYamlLiteralBlock(String blockHeader) {
+        assertEquals(Map.of(
+                "name", "demo-skill",
+                "description", """
+                        Use this skill when: the user asks
+                        for a diagram
+
+                        Other cases:
+                          - flowchart
+                          - sequence
+                        as needed""",
+                "allowed-tools", "Read"), frontMatterOf(blockHeader));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {">", ">-", ">+", ">2", ">2-", ">-2", "> # comment"})
+    void parsesYamlFoldedBlock(String blockHeader) {
+        assertEquals(Map.of(
+                "name", "demo-skill",
+                "description", """
+                        Use this skill when: the user asks for a diagram
+                        Other cases:
+                          - flowchart
+                          - sequence
+                        as needed""",
+                "allowed-tools", "Read"), frontMatterOf(blockHeader));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"|x", ">= 2 files", "> quoted", "|-|"})
+    void keepsValuesThatOnlyLookLikeABlock(String value) {
+        final var parser = SkillParser.of("---\nname: demo-skill\ndescription: " + value + "\n---\nbody");
+
+        assertEquals(value, parser.getFrontMatter().values().get("description"));
+    }
+
     @Test
     void preservesSingleLineFrontMatterValues() {
         String markdown = """
