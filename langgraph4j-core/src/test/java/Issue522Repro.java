@@ -17,11 +17,7 @@ import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
 /**
  * Self-contained reproduction for langgraph4j issue #522.
  *
- * Run with no arguments: it forks a child JVM per scenario and reports how long each child
- * takes to exit after its result is already on stdout.
- *
- *   javac -cp <runtime-classpath> Issue522Repro.java
- *   java  -cp .:<runtime-classpath> Issue522Repro        (use ; instead of : on Windows)
+ * Run using JBang.
  *
  * Scenarios:
  *   default   one-node graph, consumed fully, no emitterExecutor   -> the case reported in #522
