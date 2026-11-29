@@ -1,4 +1,4 @@
-//DEPS org.bsc.langgraph4j:langgraph4j-javelit:1.9.10
+//DEPS org.bsc.langgraph4j:langgraph4j-javelit:1.9.11
 
 import io.javelit.core.Jt;
 import org.bsc.javelit.JtIFrame;
