@@ -120,7 +120,8 @@ public final class RunnableConfig implements HasMetadata {
         /**
          * Sets the {@link Executor} that runs the graph execution loop for this invocation.
          * <p>
-         * Without one, the loop runs on {@code CompletableFuture}'s default async executor.
+         * Without one, the loop runs on the default executor of the underlying {@code async-generator}
+         * dispatcher, whose threads this library neither owns nor shuts down.
          * The loop is submitted from the calling thread, so an executor that captures thread-bound
          * state on submission (tracing context, MDC) carries it into node actions, hooks, edges and
          * retries, but not into parallel branches with their own {@link #addParallelNodeExecutor}
