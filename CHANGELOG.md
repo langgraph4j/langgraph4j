@@ -2,6 +2,70 @@
 
 
 
+<!-- "name: v1.9.11" is a release tag -->
+
+## [v1.9.11](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.11) (2026-11-29)
+
+### Features
+
+ *  **studio/jetty**  add CORS support and default servlet configuration ([a6777c589549e5c](https://github.com/bsorrentino/langgraph4j/commit/a6777c589549e5c93b8a639f81896c16a1a7551a))
+
+ *  **studio/jetty**  add CORS support and default servlet configuration ([32d9801e270b703](https://github.com/bsorrentino/langgraph4j/commit/32d9801e270b703e89cda5be47cca273e7d34227))
+
+ *  **ActionCatalog**  add edgeAction method for retrieving edge actions by ID ([c1ae2d2c5b0cd86](https://github.com/bsorrentino/langgraph4j/commit/c1ae2d2c5b0cd865f169fe1baf9031fadd36d734))
+
+
+### Bug Fixes
+
+ -  **core**  resume of nested subgraphs fails with duplicate key ([4816860e536f7a6](https://github.com/bsorrentino/langgraph4j/commit/4816860e536f7a6bf291aa7a1f69ecfc10b78e36))
+
+ -  **AGUILangGraphStudioAgent**  handle null converters in message processing ([c32729b923450cb](https://github.com/bsorrentino/langgraph4j/commit/c32729b923450cbf4cc42f4af20f0e3df8f61d28))
+
+
+
+### Test
+
+ -  add self-contained reproduction for langgraph4j issue 522 ([e1bdcd110428c8c](https://github.com/bsorrentino/langgraph4j/commit/e1bdcd110428c8cb35d64c82adc27d48d8114059))
+    > work on #522
+
+ -  **spring-ai-agent**  verify with new spring ai 2.1.0 version ([edbac79145eb23b](https://github.com/bsorrentino/langgraph4j/commit/edbac79145eb23b22c1418987929c279b2963cf7))
+
+ -  **studio/jetty**  verify the cors built-in support ([84a968d3887126b](https://github.com/bsorrentino/langgraph4j/commit/84a968d3887126b1cb4fc4bcf81a678ab21e010c))
+
+
+### Documentation
+
+ -  **RunnableExecutor**  clarify default executor behavior in RunnableConfig ([c4866147d6e8c08](https://github.com/bsorrentino/langgraph4j/commit/c4866147d6e8c0837ea4f9b66142d403956770ef))
+     > merge PR #524
+
+ -  add LangGraph4j Fundamentals image ([c3c6d359bcb624d](https://github.com/bsorrentino/langgraph4j/commit/c3c6d359bcb624d91f892f38c5108f3efd80602f))
+
+ -  **subgraph**  update links to relative paths in documentation ([be3f2b7b155b559](https://github.com/bsorrentino/langgraph4j/commit/be3f2b7b155b559e15dba0cffb1e6cc129f4e3e4))
+
+ -  **subgraph**  enhance node creation with Action Catalog and AsyncGenerator support ([e423c3ad9060591](https://github.com/bsorrentino/langgraph4j/commit/e423c3ad9060591d09f4e3b6aa969b1455e6d26f))
+
+ -  update changelog ([cb408a1ad6961db](https://github.com/bsorrentino/langgraph4j/commit/cb408a1ad6961dbe8d4fd0803ad9f317f413d6e6))
+
+
+### ALM
+
+ -  bump to next version 1.9.11 ([983f722b52a3974](https://github.com/bsorrentino/langgraph4j/commit/983f722b52a3974e0e5f4252526c4d1755f65999))
+
+ -  update async-generator version to 5.2.1 ([6e4e842e4d38faa](https://github.com/bsorrentino/langgraph4j/commit/6e4e842e4d38faa6d3ec5247433f324c683af0ce))
+
+ -  update langchain4j version to 1.24.0 and beta to 1.24.0-beta34 ([af37f049e10ae70](https://github.com/bsorrentino/langgraph4j/commit/af37f049e10ae707d87b290125654c23bdd37e31))
+
+ -  update spring-ai version to 2.1.0 ([cf0d07b3132f20e](https://github.com/bsorrentino/langgraph4j/commit/cf0d07b3132f20e86cf037108eac99ceaa6033d4))
+
+ -  **studio/jetty**  update Jetty version to 12.1.15 ([89bd1ca61a8020a](https://github.com/bsorrentino/langgraph4j/commit/89bd1ca61a8020a75f300fcd8af284cb87447b6b))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([54a8a2a4076b9df](https://github.com/bsorrentino/langgraph4j/commit/54a8a2a4076b9dfeb9af4108292f37fd4f41f738))
+
+
+
+
+
+
 <!-- "name: v1.9.10" is a release tag -->
 
 ## [v1.9.10](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.10) (2026-11-17)
