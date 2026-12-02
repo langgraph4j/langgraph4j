@@ -132,12 +132,13 @@ public class CompileConfig {
         }
 
         /**
-         * Initializes the compilation configuration and returns it.
+         * Returns a snapshot of the current compilation settings.
+         * Later changes to this builder do not affect the returned configuration.
          *
-         * @return the compiled {@link CompileConfig} object
+         * @return the built {@link CompileConfig}
          */
         public CompileConfig build() {
-            return config;
+            return new CompileConfig(config);
         }
     }
 
