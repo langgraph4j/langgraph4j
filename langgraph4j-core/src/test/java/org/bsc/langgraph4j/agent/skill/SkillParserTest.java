@@ -68,7 +68,14 @@ class SkillParserTest {
     @ParameterizedTest
     @ValueSource(strings = {"----", "--- note"})
     void preservesMarkdownWithoutAnOpeningDelimiter(String firstLine) {
-        String markdown = firstLine + "\n\nNote: keep this text.\n\n---\n# More text";
+        final var markdown = """
+        %s
+        
+        Note: keep this text.
+        
+        ---
+        # More text
+        """.formatted(firstLine);
 
         final var parser = SkillParser.of(markdown);
 
