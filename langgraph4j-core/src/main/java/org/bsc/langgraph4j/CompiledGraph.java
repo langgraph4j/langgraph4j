@@ -800,9 +800,16 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                                                 map.put(entry.getKey(), entry.getValue()),
                                                         Map::putAll);
 
-                                        final var generatorStateMerged = AgentState.updateState(partialResultAfterHook,
+                                        final var generatorStateMerged = new HashMap<>(AgentState.updateState(partialResultAfterHook,
                                                 partialStateWithoutGenerator,
-                                                stateGraph.schema());
+                                                stateGraph.schema()));
+                                        // updateState() resolves the removal and reset markers against the generator's
+                                        // result, so keep them for the current state, as when the node returns no generator
+                                        partialStateWithoutGenerator.forEach((key, value) -> {
+                                            if (value == null || value == AgentState.MARK_FOR_REMOVAL || value == AgentState.MARK_FOR_RESET) {
+                                                generatorStateMerged.put(key, value);
+                                            }
+                                        });
 
 
                                         final Map<String,Object> intermediateState =
