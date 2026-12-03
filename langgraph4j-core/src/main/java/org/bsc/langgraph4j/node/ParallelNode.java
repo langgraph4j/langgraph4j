@@ -142,11 +142,13 @@ public class ParallelNode<State extends AgentState> extends Node<State> {
             if (result.isStateData()) {
                 final var resultValue = result.asStateData();
                 final Map<String, Object> merged = new HashMap<>(AgentState.updateState(partialState, resultValue, channels));
-                // updateState() drops null values, but in a branch delta a null value must
-                // reach apply() to remove the key from the parent state, as on the serial path
+                // updateState() drops null values and the removal and reset markers, but in a branch
+                // delta they must reach apply() to remove or reset the key in the parent state,
+                // as they do for a plain branch
                 partialState.forEach((key, value) -> {
-                    if (value == null && !resultValue.containsKey(key)) {
-                        merged.put(key, null);
+                    if ((value == null || value == AgentState.MARK_FOR_REMOVAL || value == AgentState.MARK_FOR_RESET)
+                            && !resultValue.containsKey(key)) {
+                        merged.put(key, value);
                     }
                 });
                 return merged;
