@@ -16,9 +16,6 @@
     <description>Sample using Langgraph4j with SpringAI</description>
 
     <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
     <dependencyManagement>
@@ -42,7 +39,7 @@
             <dependency>
                 <groupId>org.springaicommunity</groupId>
                 <artifactId>spring-ai-agent-utils-bom</artifactId>
-                <version>0.12.0</version>
+                <version>0.14.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -64,20 +61,19 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!--
+
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-devtools</artifactId>
-            <scope>runtime</scope>
-            <optional>true</optional>
+            <groupId>org.springaicommunity</groupId>
+            <artifactId>spring-ai-agent-utils</artifactId>
         </dependency>
-        -->
+
 
         <!--
     	======================================================
     	TEST dependencies
     	======================================================
     	-->
+
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-ollama</artifactId>
@@ -115,12 +111,6 @@
             <scope>test</scope>
         </dependency>
 
-
-        <dependency>
-            <groupId>org.springaicommunity</groupId>
-            <artifactId>spring-ai-agent-utils</artifactId>
-            <scope>test</scope>
-        </dependency>
 
         <dependency>
             <groupId>org.springaicommunity</groupId>
