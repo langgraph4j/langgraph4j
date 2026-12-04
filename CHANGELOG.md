@@ -2,6 +2,65 @@
 
 
 
+<!-- "name: v1.9.12" is a release tag -->
+
+## [v1.9.12](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.12) (2026-12-04)
+
+
+### Bug Fixes
+
+ -  **core**  don't store a removal identifier when the appender list is absent ([b03ca7171204106](https://github.com/bsorrentino/langgraph4j/commit/b03ca71712041062bd895e16f00c1daa88cc35ff))
+     > A RemoveByHash or RemoveEquals sent to an appender channel that holds no
+     > list yet (for example right after the key was removed with
+     > MARK_FOR_REMOVAL) was appended as a value. The state then held the
+     > identifier itself, and checkpointing failed with
+     > NotSerializableException.
+     > With no list there is nothing to remove, so the identifiers are dropped
+     > and only the other values are appended.
+
+ -  **core**  keep removal and reset markers beside a generator in a node's result ([ae0041d4c3f66d8](https://github.com/bsorrentino/langgraph4j/commit/ae0041d4c3f66d81d6642aa681aab8e52c76b76b))
+     > Fixes #531
+
+ -  **core**  keep null values beside a generator in a parallel branch ([6b4032ac859f352](https://github.com/bsorrentino/langgraph4j/commit/6b4032ac859f352bae3b6c50ed4bb4778cbc1661))
+     > Fixes #529
+
+ -  **core**  Command.withMergedUpdate() fails when the key is already set ([a3b3e1686b31ce4](https://github.com/bsorrentino/langgraph4j/commit/a3b3e1686b31ce417438237b7cc0e5e0a09f3c09))
+
+ -  **core**  finish graphs when a resumed edge routes to END ([92bf1fccbfc9ed6](https://github.com/bsorrentino/langgraph4j/commit/92bf1fccbfc9ed63b6973190167a4e107df370df))
+
+ -  **core**  snapshot compile options when building ([4551c39fb5ba141](https://github.com/bsorrentino/langgraph4j/commit/4551c39fb5ba141e39782d84d7cd4302e3dad9cc))
+
+ -  **core**  require a standalone skill front matter opener ([7873623b2f34de6](https://github.com/bsorrentino/langgraph4j/commit/7873623b2f34de6fa81ce3a7b2e0f66fc6047d1d))
+
+
+
+### Test
+
+ -  **spring-ai-agent**  add JbALMAgent class to verify skill / filesystem / shell tools ([2b073b05b74505b](https://github.com/bsorrentino/langgraph4j/commit/2b073b05b74505baf29b13a01292c2542cd30d46))
+
+ -  **spring-ai-agent**  add unit tests for skill installation and resource loading ([3f69abaecd86366](https://github.com/bsorrentino/langgraph4j/commit/3f69abaecd86366ce9feed1cfe514fd2ad6e856b))
+
+ -  **spring-ai-agent**  add SkillInstaller class for resource installation ([51f3483c335854f](https://github.com/bsorrentino/langgraph4j/commit/51f3483c335854f942a7d92c7e62619da1ca9e15))
+
+
+### Documentation
+
+ -  update changelog ([259a365f091cd7f](https://github.com/bsorrentino/langgraph4j/commit/259a365f091cd7f6eff067a7c2874f08fc89aa57))
+
+
+### ALM
+
+ -  bump to next version 1.9.12 ([6ae26f1430c34a5](https://github.com/bsorrentino/langgraph4j/commit/6ae26f1430c34a5c641197e1c26079beacb4c96b))
+
+ -  **spring-ai-agent**  update spring-ai-agent-utils-bom version to 0.14.0 and add spring-ai-agent-utils as a test dependency ([03ac2a2a524e074](https://github.com/bsorrentino/langgraph4j/commit/03ac2a2a524e074af708d711b9bc768d7488b46d))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([c4edd3edfb4d0e0](https://github.com/bsorrentino/langgraph4j/commit/c4edd3edfb4d0e0841fa18651d3b0aebc49cc8aa))
+
+
+
+
+
+
 <!-- "name: v1.9.11" is a release tag -->
 
 ## [v1.9.11](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.11) (2026-11-29)
