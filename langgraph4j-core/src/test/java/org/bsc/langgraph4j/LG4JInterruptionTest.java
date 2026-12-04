@@ -1,5 +1,6 @@
 package org.bsc.langgraph4j;
 
+import org.bsc.langgraph4j.action.Command;
 import org.bsc.langgraph4j.checkpoint.BaseCheckpointSaver;
 import org.bsc.langgraph4j.checkpoint.FileSystemSaver;
 import org.bsc.langgraph4j.checkpoint.MemorySaver;
@@ -7,6 +8,7 @@ import org.bsc.langgraph4j.utils.EdgeMappings;
 import org.bsc.langgraph4j.utils.TryConsumer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
@@ -20,6 +22,7 @@ import java.util.Objects;
 
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
+import static org.bsc.langgraph4j.action.AsyncCommandAction.command_async;
 import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
 import static org.bsc.langgraph4j.utils.CollectionsUtils.lastOf;
 import static org.junit.jupiter.api.Assertions.*;
@@ -297,6 +300,58 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
         }
     }
 
+
+    @ParameterizedTest
+    @CsvSource({"MEMORY, true", "MEMORY, false", "FILE_SYSTEM_JSON, true", "FILE_SYSTEM_JSON, false"})
+    void resumeBeforeEdgeCanFinishTheGraph(CheckpointSaverEnum saverEnum, boolean releaseThread) throws Exception {
+        var saver = saverEnum.saver();
+        var config = RunnableConfig.builder().threadId("resume-to-end").build();
+
+        try {
+            var workflow = new StateGraph<>(State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+                    .addNode("review", CustomNodeAction.of("review"))
+                    .addNode("revise", CustomNodeAction.of("revise"))
+                    .addEdge(START, "review")
+                    .addConditionalEdges("review", command_async((state, runConfig) ->
+                            state.lastMessage().filter("approve"::equals).isPresent()
+                                    ? new Command(END, Map.of("messages", "accepted"))
+                                    : new Command("revise")),
+                            EdgeMappings.builder().to("revise").toEND().build())
+                    .addEdge("revise", END)
+                    .compile(CompileConfig.builder()
+                            .checkpointSaver(saver)
+                            .interruptAfter("review")
+                            .interruptBeforeEdge(true)
+                            .releaseThread(releaseThread)
+                            .build());
+
+            assertTrue(workflow.invokeSync(GraphInput.noArgs(), config).isInterruptionMetadata());
+            var interrupted = workflow.getState(config);
+            assertEquals(List.of("review"), interrupted.state().messages());
+
+            var resumed = workflow.stream(GraphInput.resume(Map.of("messages", "approve")), config);
+            var steps = resumed.reduce(new ArrayList<String>(), (nodes, output) -> {
+                nodes.add(output.node());
+                return nodes;
+            }).join();
+            assertEquals(List.of(END), steps);
+            var result = GraphResult.from(resumed);
+            var expectedMessages = List.of("review", "approve", "accepted");
+            assertEquals(expectedMessages, result.<State>asState().messages());
+
+            var checkpoints = releaseThread ? result.asCheckpointSaverTag().checkpoints() : saver.list(config);
+            var completed = checkpoints.iterator().next();
+            assertEquals(END, completed.nextNodeId());
+            assertEquals(expectedMessages, completed.state().get("messages"));
+            var savedInterruption = checkpoints.stream()
+                    .filter(checkpoint -> checkpoint.id().equals(interrupted.checkpointId()))
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(List.of("review"), savedInterruption.state().get("messages"));
+        } finally {
+            saver.release(config);
+        }
+    }
 
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
