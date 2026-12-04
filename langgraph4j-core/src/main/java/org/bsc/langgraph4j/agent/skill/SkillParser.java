@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 
 public class SkillParser {
 
-    private static final Pattern FRONT_MATTER_END = Pattern.compile("(?m)^---[\\t ]*\\r?$");
+    private static final Pattern FRONT_MATTER_DELIMITER = Pattern.compile("(?m)^---[\\t ]*\\r?$");
 
     public record FrontMatter( Map<String, Object> values ) {
 
@@ -61,8 +61,9 @@ public class SkillParser {
      * Constructs a new MarkdownParser and parses the provided markdown content. Parses
      * the markdown content to extract front matter and body content.
      * <p>
-     * Front matter must start with "---" at the beginning of the document and end with
-     * another "---". Everything between these delimiters is parsed as front matter.
+     * Front matter must start with a line containing only "---" at the beginning of the
+     * document and end with another such line. Everything between these delimiters is
+     * parsed as front matter.
      * Everything after the closing delimiter is treated as content.
      * @param markdown the markdown string to parse, may contain front matter delimited by
      * triple dashes (---). Can be null or empty.
@@ -75,29 +76,20 @@ public class SkillParser {
         }
 
         frontMatter = new HashMap<>();
-        // Check if document starts with front-matter delimiter (---)
-        if (markdown.startsWith("---")) {
-            // Find the closing delimiter
-            var endDelimiter = FRONT_MATTER_END.matcher(markdown);
-
-            if (endDelimiter.find(3)) {
-                // Extract front-matter section
-                String frontMatterSection = markdown.substring(3, endDelimiter.start()).trim();
-                parseFrontMatter(frontMatterSection);
-
-                // Extract remaining content (skip the closing --- and any following
-                // newlines)
-                content = markdown.substring(endDelimiter.end()).trim();
-            }
-            else {
-                // No closing delimiter found, treat entire document as content
-                content = markdown;
-            }
-        }
-        else {
-            // No front-matter, entire document is content
+        var delimiter = FRONT_MATTER_DELIMITER.matcher(markdown);
+        if (!delimiter.lookingAt()) {
             content = markdown;
+            return;
         }
+
+        int openingDelimiterEnd = delimiter.end();
+        if (!delimiter.find()) {
+            content = markdown;
+            return;
+        }
+
+        parseFrontMatter(markdown.substring(openingDelimiterEnd, delimiter.start()).trim());
+        content = markdown.substring(delimiter.end()).trim();
 
     }
 
