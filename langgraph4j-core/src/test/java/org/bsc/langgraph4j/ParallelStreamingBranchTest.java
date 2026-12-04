@@ -11,6 +11,8 @@ import org.bsc.langgraph4j.streaming.StreamingOutput;
 import org.bsc.langgraph4j.utils.TryConsumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
@@ -18,12 +20,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static java.util.concurrent.CompletableFuture.completedFuture;
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
 import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
@@ -242,5 +246,58 @@ public class ParallelStreamingBranchTest {
         // the removed key is back to its channel default on both paths
         assertNotEquals(Optional.of("orig-a"), serialResult.value("a"));
         assertEquals(serialResult.value("a"), parallelResult.value("a"));
+    }
+
+    static Stream<Arguments> markers() {
+        return Stream.of(
+                Arguments.of("MARK_FOR_REMOVAL", AgentState.MARK_FOR_REMOVAL),
+                Arguments.of("MARK_FOR_RESET", AgentState.MARK_FOR_RESET),
+                Arguments.of("null", null));
+    }
+
+    /** A parallel branch that returns {@code marker} for {@code key}, next to a generator or not. */
+    private static Map<String, Object> runParallelBranchMarking(String key, Object marker, boolean streaming) throws Exception {
+        final AsyncNodeActionWithConfig<AppenderState> branch = (state, config) -> {
+            final var partialState = new HashMap<String, Object>();
+            if (streaming) {
+                partialState.put("content", AsyncGeneratorFlow.<NodeOutput<AppenderState>>create(TryConsumer.Try($1 -> {
+                    $1.dispatchSync(AsyncGenerator.Data.of(new StreamingOutput<>("chunk-1", "branch", state, null)));
+                    $1.dispatchSync(AsyncGenerator.Data.done(Map.of("answer", "42")));
+                })));
+            } else {
+                partialState.put("answer", "42");
+            }
+            partialState.put(key, marker);
+            return completedFuture(partialState);
+        };
+        return new StateGraph<>(AppenderState.SCHEMA, AppenderState::new)
+                .addNode("init", node_async(state -> Map.of("draft", "first draft", "messages", "hello")))
+                .addNode("other", node_async(state -> Map.of()))
+                .addNode("branch", branch)
+                .addNode("join", node_async(state -> Map.of()))
+                .addEdge(START, "init")
+                .addEdge("init", "other")
+                .addEdge("init", "branch")
+                .addEdge("other", "join")
+                .addEdge("branch", "join")
+                .addEdge("join", END)
+                .compile()
+                .invoke(GraphInput.noArgs(), RunnableConfig.empty())
+                .orElseThrow()
+                .data();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("markers")
+    void markerBesideGeneratorInParallelBranchMatchesPlainBranch(String name, Object marker) throws Exception {
+        final var draft = runParallelBranchMarking("draft", marker, true);
+        assertFalse(draft.containsKey("draft"));
+        assertEquals("42", draft.get("answer"));
+        assertEquals(runParallelBranchMarking("draft", marker, false), draft);
+
+        final var messages = runParallelBranchMarking("messages", marker, true);
+        // removed, or reset to the channel's default
+        assertEquals(marker == AgentState.MARK_FOR_REMOVAL ? null : List.of(), messages.get("messages"));
+        assertEquals(runParallelBranchMarking("messages", marker, false), messages);
     }
 }
