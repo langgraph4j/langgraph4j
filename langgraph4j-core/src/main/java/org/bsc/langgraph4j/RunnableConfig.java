@@ -41,18 +41,20 @@ public final class RunnableConfig implements HasMetadata {
          * Constructs a new instance of the {@link Builder} with default configuration settings.
          * Initializes a new {@link RunnableConfig} object for configuration purposes.
          */
-        Builder() {}
+        Builder() {
+        }
 
-        /** Initializes a new instance of the {@code Builder} class with the specified {@link RunnableConfig}.
+        /**
+         * Initializes a new instance of the {@code Builder} class with the specified {@link RunnableConfig}.
          *
          * @param config The configuration to be used for initialization.
          */
-        Builder( RunnableConfig config ) {
-            super( requireNonNull(config, "config cannot be null!").metadata );
-            this.threadId       = config.threadId;
-            this.checkPointId   = config.checkPointId;
-            this.nextNode       = config.nextNode;
-            this.streamMode     = config.streamMode;
+        Builder(RunnableConfig config) {
+            super(requireNonNull(config, "config cannot be null!").metadata);
+            this.threadId = config.threadId;
+            this.checkPointId = config.checkPointId;
+            this.nextNode = config.nextNode;
+            this.streamMode = config.streamMode;
             this.recursionLimit = config.recursionLimit;
             this.emitterExecutor = config.emitterExecutor;
 
@@ -72,6 +74,7 @@ public final class RunnableConfig implements HasMetadata {
             this.threadId = threadId;
             return this;
         }
+
         /**
          * Sets the checkpoint ID for the configuration.
          *
@@ -82,6 +85,7 @@ public final class RunnableConfig implements HasMetadata {
             this.checkPointId = checkPointId;
             return this;
         }
+
         /**
          * Sets the next node in the configuration and returns this builder for method chaining.
          *
@@ -92,6 +96,7 @@ public final class RunnableConfig implements HasMetadata {
             this.nextNode = nextNode;
             return this;
         }
+
         /**
          * Sets the stream mode of the configuration.
          *
@@ -149,12 +154,12 @@ public final class RunnableConfig implements HasMetadata {
          * {@link RunnableConfig} metadata. If found, it will be used to run the
          * parallel branches concurrently.
          *
-         * @param nodeId the ID of the parallel node.
-         * @param executor  the {@link Executor} to use for the parallel node.
+         * @param nodeId   the ID of the parallel node.
+         * @param executor the {@link Executor} to use for the parallel node.
          * @return this {@code Builder} instance for method chaining.
          */
-        public Builder addParallelNodeExecutor( String nodeId, Executor executor ) {
-            return addMetadata( ParallelNode.formatNodeId(nodeId), requireNonNull(executor, "executor cannot be null!") );
+        public Builder addParallelNodeExecutor(String nodeId, Executor executor) {
+            return addMetadata(ParallelNode.formatNodeId(nodeId), requireNonNull(executor, "executor cannot be null!"));
         }
 
         /**
@@ -195,7 +200,9 @@ public final class RunnableConfig implements HasMetadata {
      * @param config The configuration for the {@code Builder}.
      * @return A new {@code Builder} instance.
      */
-    public static Builder builder( RunnableConfig config ) { return new Builder(config); }
+    public static Builder builder(RunnableConfig config) {
+        return new Builder(config);
+    }
 
     public static RunnableConfig empty() {
         return EmptyHolder.value;
@@ -226,7 +233,7 @@ public final class RunnableConfig implements HasMetadata {
     private final CompiledGraph.StreamMode streamMode;
     private final Integer recursionLimit;
     private final Executor emitterExecutor;
-    private final Map<String,Object> metadata;
+    private final Map<String, Object> metadata;
 
     private RunnableConfig() {
         this.threadId = null;
@@ -243,14 +250,14 @@ public final class RunnableConfig implements HasMetadata {
      *
      * @param builder The configuration builder.
      */
-    private RunnableConfig( Builder builder ) {
-        this.threadId       = builder.threadId;
-        this.checkPointId   = builder.checkPointId;
-        this.nextNode       = builder.nextNode;
-        this.streamMode     = builder.streamMode;
+    private RunnableConfig(Builder builder) {
+        this.threadId = builder.threadId;
+        this.checkPointId = builder.checkPointId;
+        this.nextNode = builder.nextNode;
+        this.streamMode = builder.streamMode;
         this.recursionLimit = builder.recursionLimit;
         this.emitterExecutor = builder.emitterExecutor;
-        this.metadata       = builder.metadata();
+        this.metadata = builder.metadata();
     }
 
     /**
@@ -289,6 +296,7 @@ public final class RunnableConfig implements HasMetadata {
     public Optional<String> threadId() {
         return ofNullable(threadId);
     }
+
     /**
      * Returns the current {@code checkPointId} wrapped in an {@link Optional}.
      *
@@ -297,6 +305,7 @@ public final class RunnableConfig implements HasMetadata {
     public Optional<String> checkPointId() {
         return ofNullable(checkPointId);
     }
+
     /**
      * Returns an {@code Optional} describing the next node in the sequence,
      * or an empty {@code Optional} if there is no such node.
@@ -310,11 +319,12 @@ public final class RunnableConfig implements HasMetadata {
     /**
      * Create a new RunnableConfig with the same attributes as this one
      * but with a different {@link CompiledGraph.StreamMode}.
+     *
      * @param streamMode the new stream mode
      * @return a new RunnableConfig with the updated stream mode
      */
     public RunnableConfig withStreamMode(CompiledGraph.StreamMode streamMode) {
-        if( this.streamMode == streamMode ) {
+        if (this.streamMode == streamMode) {
             return this;
         }
 
@@ -327,11 +337,11 @@ public final class RunnableConfig implements HasMetadata {
      * Updates the checkpoint ID of the configuration.
      *
      * @param checkPointId The new checkpoint ID to set.
-     * @return A new instance of {@code RunnableConfig} with the updated checkpoint ID, 
-     *         or the current instance if no change is needed.
+     * @return A new instance of {@code RunnableConfig} with the updated checkpoint ID,
+     * or the current instance if no change is needed.
      */
-    public RunnableConfig withCheckPointId( String checkPointId ) {
-        if( Objects.equals(this.checkPointId, checkPointId ) ) {
+    public RunnableConfig withCheckPointId(String checkPointId) {
+        if (Objects.equals(this.checkPointId, checkPointId)) {
             return this;
         }
         return RunnableConfig.builder(this)
@@ -346,19 +356,19 @@ public final class RunnableConfig implements HasMetadata {
      * @param newMetadata The map containing the new metadata to be merged.
      * @return A new {@code RunnableConfig} instance with updated metadata, or the current instance if no changes are needed.
      */
-    public RunnableConfig updateMetadata( Map<String,Object> newMetadata ) {
+    public RunnableConfig updateMetadata(Map<String, Object> newMetadata) {
 
-        if( newMetadata == null || newMetadata.isEmpty() ) return this;
+        if (newMetadata == null || newMetadata.isEmpty()) return this;
 
-        return new RunnableConfig.Builder( this)
-                .putMetadata( newMetadata )
+        return new RunnableConfig.Builder(this)
+                .putMetadata(newMetadata)
                 .build();
     }
 
-    public RunnableConfig removeMetadata( String ...keys ) {
-        if( metadata == null || metadata.isEmpty() ) return this;
+    public RunnableConfig removeMetadata(String... keys) {
+        if (metadata == null || metadata.isEmpty()) return this;
 
-        final var resultBuilder = new RunnableConfig.Builder( this);
+        final var resultBuilder = new RunnableConfig.Builder(this);
         for (String key : keys) {
             resultBuilder.removeMetadata(key);
         }
@@ -367,7 +377,7 @@ public final class RunnableConfig implements HasMetadata {
 
     @Override
     public Set<String> metadataKeys() {
-        return ofNullable(metadata).map( Map::keySet ).orElseGet(Set::of);
+        return ofNullable(metadata).map(Map::keySet).orElseGet(Set::of);
     }
 
     /**
@@ -378,10 +388,10 @@ public final class RunnableConfig implements HasMetadata {
      */
     @Override
     public Optional<Object> metadata(String key) {
-        if( key == null ) {
+        if (key == null) {
             return Optional.empty();
         }
-        return ofNullable( metadata ).map( m -> m.get(key) );
+        return ofNullable(metadata).map(m -> m.get(key));
     }
 
     /**
@@ -390,11 +400,11 @@ public final class RunnableConfig implements HasMetadata {
      * @return {@code true} if the {@link #STUDIO_METADATA_KEY} metadata key is present and its value is {@code true}, {@code false} otherwise.
      */
     public boolean isRunningInStudio() {
-        return (Boolean)metadata(STUDIO_METADATA_KEY).orElse(false);
+        return (Boolean) metadata(STUDIO_METADATA_KEY).orElse(false);
     }
 
     public String nodeId() {
-        return (String)metadata(NODE_ID).orElseThrow();
+        return (String) metadata(NODE_ID).orElseThrow();
     }
 
     public Optional<String> graphId() {
@@ -403,7 +413,8 @@ public final class RunnableConfig implements HasMetadata {
 
     @Deprecated(since = "1.9")
     public GraphPath graphPath() {
-        return metadata(GRAPH_PATH, new TypeRef<GraphPath>() {})
+        return metadata(GRAPH_PATH, new TypeRef<GraphPath>() {
+        })
                 .orElseGet(GraphPath::empty);
     }
 
@@ -414,7 +425,8 @@ public final class RunnableConfig implements HasMetadata {
      * @since 1.9
      */
     public GraphPath nodePath() {
-        return metadata(GRAPH_NODE_PATH, new TypeRef<GraphPath>() {})
+        return metadata(GRAPH_NODE_PATH, new TypeRef<GraphPath>() {
+        })
                 .orElseGet(GraphPath::empty);
     }
 
@@ -425,33 +437,34 @@ public final class RunnableConfig implements HasMetadata {
      * @since 1.9
      */
     public boolean isCloneStateDisabled() {
-        return  (Boolean)metadata(DISABLE_CLONE_STATE).orElse(false);
+        return (Boolean) metadata(DISABLE_CLONE_STATE).orElse(false);
     }
 
     public boolean isResumeSubgraph() {
-        final var  nodeDepth = nodePath().elementCount();
-        if( nodeDepth < 2 ) {
+        final var nodeDepth = nodePath().elementCount();
+        if (nodeDepth < 2) {
             return false;
         }
-        final var subGraphId = nodePath().elementAt( nodeDepth - 2 );
-        return metadata( SubGraphNodeAction.resumeSubGraphId( subGraphId )).isPresent();
+        final var subGraphId = nodePath().elementAt(nodeDepth - 2);
+        return metadata(SubGraphNodeAction.resumeSubGraphId(subGraphId)).isPresent();
     }
 
-    public <State extends AgentState, Output extends NodeOutput<State>> GraphDefinition.Dispatcher<State,Output> customDispatcher() {
-        return metadata(CUSTOM_DISPATCHER, new TypeRef<GraphDefinition.Dispatcher<State, Output>>() {})
+    public <State extends AgentState, Output extends NodeOutput<State>> GraphDefinition.Dispatcher<State, Output> customDispatcher() {
+        return metadata(CUSTOM_DISPATCHER, new TypeRef<GraphDefinition.Dispatcher<State, Output>>() {
+        })
                 .orElseThrow(() -> new IllegalStateException("Custom dispatcher not set"));
     }
 
     @Override
     public String toString() {
-        return  "RunnableConfig{ threadId=%s, checkPointId=%s, nextNode=%s, streamMode=%s, recursionLimit=%s } metadata: %s".formatted(
+        return "RunnableConfig{ threadId=%s, checkPointId=%s, nextNode=%s, streamMode=%s, recursionLimit=%s } metadata: %s".formatted(
                 threadId,
                 checkPointId,
                 nextNode,
                 streamMode,
                 recursionLimit,
                 CollectionsUtils.toString(metadata)
-                );
+        );
     }
 
 }
