@@ -16,6 +16,71 @@
 
 
 
+<!-- "name: v2.0.0-beta2" is a release tag -->
+
+## [v2.0.0-beta2](https://github.com/bsorrentino/langgraph4j/releases/tag/v2.0.0-beta2) (2026-12-04)
+
+
+### Bug Fixes
+
+ -  **core**  preserve removal and reset markers in generator state updates ([5857623d7c90b5b](https://github.com/bsorrentino/langgraph4j/commit/5857623d7c90b5bda05f94d349d12ffcd858c591))
+     > merge PR #532
+
+ -  **core**  require a standalone skill front matter opener ([02d72627de01d23](https://github.com/bsorrentino/langgraph4j/commit/02d72627de01d236efebdc341614dc2d28572b1a))
+     > merge PR #525
+
+ -  **core**  snapshot compile options when building ([9f1049a5065013a](https://github.com/bsorrentino/langgraph4j/commit/9f1049a5065013aa36cf2fc5c102100d5b101270))
+     > merge PR #526
+
+ -  **core**  finish graphs when a resumed edge routes to END ([745d69e35e03495](https://github.com/bsorrentino/langgraph4j/commit/745d69e35e03495d549b14837b989da023d50589))
+     > merge PR #527
+
+ -  **ParallelNode**  keep null values beside a generator in a parallel branch ([c2f8bd22ddcfdbd](https://github.com/bsorrentino/langgraph4j/commit/c2f8bd22ddcfdbd25fb285ae7f2b0f6a9d420e60))
+     > merge PR #530
+
+ -  **Command**  enhance withMergedUpdate to avoid fails when the key is already set and add tests ([292deab7b57a124](https://github.com/bsorrentino/langgraph4j/commit/292deab7b57a12483ffd372f0df4f4d63c0ca05f))
+     > merge PR #528
+
+ -  **core**  don't store a removal identifier when the appender list is absent ([b03ca7171204106](https://github.com/bsorrentino/langgraph4j/commit/b03ca71712041062bd895e16f00c1daa88cc35ff))
+     > A RemoveByHash or RemoveEquals sent to an appender channel that holds no
+     > list yet (for example right after the key was removed with
+     > MARK_FOR_REMOVAL) was appended as a value. The state then held the
+     > identifier itself, and checkpointing failed with
+     > NotSerializableException.
+     > With no list there is nothing to remove, so the identifiers are dropped
+     > and only the other values are appended.
+
+ -  **core**  keep removal and reset markers beside a generator in a node's result ([ae0041d4c3f66d8](https://github.com/bsorrentino/langgraph4j/commit/ae0041d4c3f66d81d6642aa681aab8e52c76b76b))
+     > Fixes #531
+
+
+
+### Test
+
+ -  **spring-ai-agent**  test skill loading ([691ad449c3322c3](https://github.com/bsorrentino/langgraph4j/commit/691ad449c3322c36874f41cd499deef16a55ea70))
+
+ -  **spring-ai-agent**  implement ALM Agent with chat model integration and skill tools ([2fa3a85fd751dad](https://github.com/bsorrentino/langgraph4j/commit/2fa3a85fd751dad66c1a42b427b17bb6abdec1ac))
+
+ -  **Issue522Repro**  update langgraph4j dependency to 2.0-SNAPSHOT ([f5f6ab75f56ce77](https://github.com/bsorrentino/langgraph4j/commit/f5f6ab75f56ce77820ed0ea0657d4c035d8cb680))
+
+
+### Documentation
+
+ -  **builder/index**  update Docker image and generator version to 2.0.0-beta1 ([4945b8ea2447441](https://github.com/bsorrentino/langgraph4j/commit/4945b8ea244744112850cdc9566cf1437e29a6e6))
+
+ -  update changelog ([259a365f091cd7f](https://github.com/bsorrentino/langgraph4j/commit/259a365f091cd7f6eff067a7c2874f08fc89aa57))
+
+ -  update changelog ([271a61e36d44cf5](https://github.com/bsorrentino/langgraph4j/commit/271a61e36d44cf543e60082c665aadd8cd40da24))
+
+
+### ALM
+
+ -  bump to next version 2.0.0-beta2 ([c4b78e9f0bcd299](https://github.com/bsorrentino/langgraph4j/commit/c4b78e9f0bcd2990ab9b3c96e47ac8e4c736c66b))
+
+ -  **pom**  update spring-ai-agent-utils version 0.14.0 ([e903f489deedaa6](https://github.com/bsorrentino/langgraph4j/commit/e903f489deedaa6dbf15a98926bbe2cd7d0ab947))
+
+ -  bump to next dev version 2.0-SNAPSHOT ([62a6db0b33bf72e](https://github.com/bsorrentino/langgraph4j/commit/62a6db0b33bf72ed98cf36e69a649ee281b2285e))
+
 <!-- "name: v2.0.0-beta1" is a release tag -->
 
 ## [v2.0.0-beta1](https://github.com/bsorrentino/langgraph4j/releases/tag/v2.0.0-beta1) (2026-11-27)
