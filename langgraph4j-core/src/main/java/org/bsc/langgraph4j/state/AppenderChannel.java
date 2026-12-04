@@ -244,7 +244,15 @@ public class AppenderChannel<T> implements Channel<List<T>>, LG4JLoggable {
                 var result = evaluateRemoval( (List<T>)oldValue, typedList );
                 return Channel.super.update(key, result.oldValues(), result.newValues());
             }
-            return Channel.super.update(key, oldValue, typedList);
+            // no list is stored yet, so there is nothing to remove: drop the removal
+            // identifiers, which must not be stored as values
+            var valuesToAppend = typedList.stream()
+                    .filter(value -> !(value instanceof RemoveIdentifier<?>))
+                    .toList();
+            if (valuesToAppend.isEmpty()) {
+                return oldValue;
+            }
+            return Channel.super.update(key, oldValue, valuesToAppend);
         }
         catch (UnsupportedOperationException ex) {
             log.error("Unsupported operation: probably because the appendable channel has been initialized with a immutable List. Check please !");

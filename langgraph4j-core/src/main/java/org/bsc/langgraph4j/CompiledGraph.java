@@ -800,9 +800,16 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                                                 map.put(entry.getKey(), entry.getValue()),
                                                         Map::putAll);
 
-                                        final var generatorStateMerged = AgentState.updateState(partialResultAfterHook,
+                                        final var generatorStateMerged = new HashMap<>(AgentState.updateState(partialResultAfterHook,
                                                 partialStateWithoutGenerator,
-                                                stateGraph.schema());
+                                                stateGraph.schema()));
+                                        // updateState() resolves the removal and reset markers against the generator's
+                                        // result, so keep them for the current state, as when the node returns no generator
+                                        partialStateWithoutGenerator.forEach((key, value) -> {
+                                            if (value == null || value == AgentState.MARK_FOR_REMOVAL || value == AgentState.MARK_FOR_RESET) {
+                                                generatorStateMerged.put(key, value);
+                                            }
+                                        });
 
 
                                         final Map<String,Object> intermediateState =
@@ -1013,22 +1020,25 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         continue;
                     }
 
+                    final var resumeFrom = context.getResumeFromAndReset();
+                    if (resumeFrom.isPresent() && compileConfig.interruptBeforeEdge()
+                            && Objects.equals(context.nextNodeId(), INTERRUPT_AFTER)) {
+                        var nextNodeCommand = nextNodeId(resumeFrom.get(), context.currentState(), config);
+                        context.setNextNodeId(nextNodeCommand.gotoNode());
+                        context.setCurrentState(nextNodeCommand.update());
+                        context.setCurrentNodeId(null);
+
+                        if (END.equals(context.nextNodeId())) {
+                            // No subsequent node will save the state produced by the resumed edge.
+                            addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
+                        }
+                    }
+
                     if (END.equals(context.nextNodeId())) {
                         context.reset();
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.of(buildNodeOutput(END, config)));
                         continue;
-                    }
-
-                    final var resumeFrom = context.getResumeFromAndReset();
-                    if (resumeFrom.isPresent()) {
-
-                        if (compileConfig.interruptBeforeEdge() && Objects.equals(context.nextNodeId(), INTERRUPT_AFTER)) {
-                            var nextNodeCommand = nextNodeId(resumeFrom.get(), context.currentState(), config);
-                            context.setNextNodeId(nextNodeCommand.gotoNode());
-                            context.setCurrentState(nextNodeCommand.update());
-                            context.setCurrentNodeId(null);
-                        }
                     }
 
                     // CHECK ON PREVIOUS NODE

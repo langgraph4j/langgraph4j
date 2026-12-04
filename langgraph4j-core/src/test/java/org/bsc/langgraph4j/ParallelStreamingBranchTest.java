@@ -14,14 +14,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static java.util.concurrent.CompletableFuture.completedFuture;
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
 import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * Regression tests for streaming branches inside a {@link ParallelNode}.
@@ -194,5 +197,50 @@ public class ParallelStreamingBranchTest {
 
         assertEquals("from-a", result.<String>value("a").orElseThrow());
         assertEquals("from-stream", result.<String>value("b").orElseThrow());
+    }
+
+    /** A streaming node action that also removes {@code removedKey}: a {@code null} value marks it for removal. */
+    private static AsyncNodeActionWithConfig<State> streamingActionRemoving(String removedKey, String key, Object value) {
+        return (state, config) -> {
+            final var generator = AsyncGeneratorFlow.<NodeOutput<State>>create(TryConsumer.Try($1 -> {
+                $1.dispatchSync(AsyncGenerator.Data.of(new StreamingOutput<>("chunk-1", "stream", state, null)));
+                $1.dispatchSync(AsyncGenerator.Data.done(Map.of(key, value)));
+            }));
+            final var partialState = new HashMap<String, Object>();
+            partialState.put("content", generator);
+            partialState.put(removedKey, null);
+            return completedFuture(partialState);
+        };
+    }
+
+    @Test
+    void nullValueBesideGeneratorInParallelBranchMatchesSerialNode() throws Exception {
+        var serial = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("init", node_async(state -> Map.of("a", "orig-a", "b", "orig-b")))
+                .addNode("stream", streamingActionRemoving("a", "b", "from-stream"))
+                .addEdge(START, "init")
+                .addEdge("init", "stream")
+                .addEdge("stream", END)
+                .compile();
+        var parallel = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("init", node_async(state -> Map.of("a", "orig-a", "b", "orig-b")))
+                .addNode("other", node_async(state -> Map.of()))
+                .addNode("stream", streamingActionRemoving("a", "b", "from-stream"))
+                .addNode("join", node_async(state -> Map.of()))
+                .addEdge(START, "init")
+                .addEdge("init", "other")
+                .addEdge("init", "stream")
+                .addEdge("other", "join")
+                .addEdge("stream", "join")
+                .addEdge("join", END)
+                .compile();
+
+        var serialResult = serial.invoke(GraphInput.noArgs(), RunnableConfig.empty()).orElseThrow();
+        var parallelResult = parallel.invoke(GraphInput.noArgs(), RunnableConfig.empty()).orElseThrow();
+
+        assertEquals("from-stream", parallelResult.<String>value("b").orElseThrow());
+        // the removed key is back to its channel default on both paths
+        assertNotEquals(Optional.of("orig-a"), serialResult.value("a"));
+        assertEquals(serialResult.value("a"), parallelResult.value("a"));
     }
 }

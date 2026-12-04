@@ -65,6 +65,24 @@ class SkillParserTest {
         assertEquals("# Body", parser.getContent());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"----", "--- note"})
+    void preservesMarkdownWithoutAnOpeningDelimiter(String firstLine) {
+        final var markdown = """
+        %s
+        
+        Note: keep this text.
+        
+        ---
+        # More text
+        """.formatted(firstLine);
+
+        final var parser = SkillParser.of(markdown);
+
+        assertTrue(parser.getFrontMatter().values().isEmpty());
+        assertEquals(markdown, parser.getContent());
+    }
+
     @Test
     void requiresAClosingDelimiterLine() {
         String markdown = """

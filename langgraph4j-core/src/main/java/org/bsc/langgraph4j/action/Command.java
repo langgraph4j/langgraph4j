@@ -74,7 +74,7 @@ public record Command(String gotoNode, Map<String,Object> update) {
      *
      */
     public Command withMergedUpdate( Map<String,Object> newUpdate ) {
-        return new Command( gotoNode, mergeMap( update(), newUpdate ) );
+        return new Command( gotoNode, mergeMap( update(), newUpdate, (current, incoming) -> incoming ) );
     }
 
     /**
