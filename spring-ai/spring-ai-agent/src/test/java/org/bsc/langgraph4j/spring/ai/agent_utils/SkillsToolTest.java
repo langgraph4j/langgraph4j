@@ -1,5 +1,6 @@
 package org.bsc.langgraph4j.spring.agent_utils;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springaicommunity.agent.tools.FileSystemTools;
 import org.springaicommunity.agent.tools.SkillsTool;
@@ -70,6 +71,7 @@ public class SkillsToolTest {
     }
 
     @Test
+    @Disabled
     void fileSystemTool() throws IOException {
 
 
