@@ -5,7 +5,7 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) [![docs](https://img.shields.io/badge/Site-Documentation-blue)][documentation] [![DeepWiki](https://img.shields.io/badge/DeepWiki-docs-0b6?style=flat)](https://deepwiki.com/langgraph4j/langgraph4j) [![Static Badge](https://img.shields.io/badge/maven--snapshots-1.9--SNAPSHOT-blue)][snapshots] [![Maven Central](https://img.shields.io/maven-central/v/org.bsc.langgraph4j/langgraph4j-core.svg)][releases][![discord](https://img.shields.io/discord/1364514593765986365?logo=discord&style=flat)](https://discord.gg/szVVztSYKh)
 
-LangGraph for Java. A library for building stateful, multi-agents applications with LLMs, built for work with [langchain4j] and [Spring AI]
+LangGraph for Java is a library for Graph Engineering, designed to build sophisticated AI agentic architectures within the Java ecosystem. It works seamlessly with both [langchain4j] and [Spring AI].
 > It is inspired by [LangGraph] solution, part of [LangChain AI project].
 
 ## Releases
@@ -492,7 +492,7 @@ We hope this guide helps you get started with LangGraph4j. Happy building!
 
 ## Projects using LangGraph4j
 
-* [LangGraph4j for AI Agents payments | @AgentPay](https://github.com/explorercosmic7-arch/langgraph4j-agentpay-example)
+* [LangGraph4j for AI Agents payments | @AgentPay](https://gitlab.com/avl-group7640349/langgraph4j-agentpay-example)
 * [Agentic CI/CD Orchestrator](https://github.com/veerjain-1/agentic-cicd-orchestrator)
 * [AI-Powered Hiring Workflow](https://github.com/ykpraveen/langchain4j-sample)
 * [OpenHuskyAgent (_Agent Runtime Platform_)](https://github.com/HandleCoding/OpenHuskyAgent/tree/main)
@@ -508,6 +508,7 @@ We hope this guide helps you get started with LangGraph4j. Happy building!
 
 
 ## Articles
+* [A Java AI Agentic Payment with LangGraph4j](https://edgerail.pages.dev/agentpay-langgraph4j/)
 * [Spring AI vs LangGraph4j: Java AI Framework Comparison](https://springdevpro.com/spring-ai/comparison/spring-ai-vs-langgraph4j/)
 * [Building an Agentic Harness with Spring AI and LangGraph4j](https://dev.to/lbobylev/building-an-agentic-harness-with-spring-ai-2j1p)
 * LangGraph4j Series
