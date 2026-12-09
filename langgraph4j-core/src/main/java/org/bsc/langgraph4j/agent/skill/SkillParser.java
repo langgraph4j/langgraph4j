@@ -6,6 +6,9 @@ import java.util.stream.Collectors;
 
 public class SkillParser {
 
+    // YAML block scalar header: literal (|) or folded (>), with optional indentation and chomping indicators
+    private static final Pattern BLOCK_SCALAR_HEADER = Pattern.compile("([|>])(?:[1-9][+-]?|[+-][1-9]?)?(?:\\s+#.*)?");
+
     private static final Pattern FRONT_MATTER_DELIMITER = Pattern.compile("(?m)^---[\\t ]*\\r?$");
 
     public record FrontMatter( Map<String, Object> values ) {
@@ -110,7 +113,8 @@ public class SkillParser {
                 String key = trimmedLine.substring(0, colonIndex).trim();
                 String value = trimmedLine.substring(colonIndex + 1).trim();
 
-                if ("|".equals(value)) {
+                final var blockHeader = BLOCK_SCALAR_HEADER.matcher(value);
+                if (blockHeader.matches()) {
                     List<String> blockLines = new ArrayList<>();
 
                     while (i + 1 < lines.length) {
@@ -122,7 +126,8 @@ public class SkillParser {
                         i++;
                     }
 
-                    frontMatter.put(key, normalizeBlockValue(blockLines));
+                    final var blockValue = normalizeBlockValue(blockLines);
+                    frontMatter.put(key, ">".equals(blockHeader.group(1)) ? foldLines(blockValue) : blockValue);
                     continue;
                 }
 
@@ -168,6 +173,36 @@ public class SkillParser {
             .map(line -> stripIndent(line, indent))
             .collect(Collectors.joining("\n"))
             .stripTrailing();
+    }
+
+    /**
+     * Folds the lines of a block scalar: a single line break becomes a space, blank lines
+     * and the line breaks around more indented lines are kept.
+     */
+    private String foldLines(String value) {
+        final var result = new StringBuilder();
+        String previous = null;
+        int blankLines = 0;
+
+        for (String line : value.split("\n", -1)) {
+            if (line.isBlank()) {
+                blankLines++;
+                continue;
+            }
+            if (previous == null) {
+                result.append("\n".repeat(blankLines));
+            }
+            else if (leadingWhitespaceCount(previous) > 0 || leadingWhitespaceCount(line) > 0) {
+                result.append("\n".repeat(blankLines + 1));
+            }
+            else {
+                result.append(blankLines == 0 ? " " : "\n".repeat(blankLines));
+            }
+            result.append(line);
+            previous = line;
+            blankLines = 0;
+        }
+        return result.toString();
     }
 
     private int leadingWhitespaceCount(String value) {
