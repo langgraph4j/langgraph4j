@@ -653,7 +653,7 @@ LangGraph4j has a built-in persistence layer, implemented through [CheckpointSav
 
 First, checkpoints facilitate **human-in-the-loop** workflows by allowing humans to inspect, interrupt, and approve steps. `CheckpointerSaver` is need for these workflows as the human has to be able to view the state of a graph at any point in time, and the graph has to be to resume execution after the human has made any updates to the state.
 
-Second, it allows for ["memory"](agentic_concepts.md#memory) between interactions. You can use `checkpointSaver` to create threads and save the state of a thread after a graph executes. In the case of repeated human interactions (like conversations) any follow up messages can be sent to that checkpoint, which will retain its memory of previous ones.
+Second, checkpoints preserve state between interactions. You can use `checkpointSaver` to create threads and save the state of a thread after a graph executes. In the case of repeated human interactions (like conversations) any follow up messages can be sent to that checkpoint, which will retain its memory of previous ones.
 
 See [this guide](../how-tos/persistence.ipynb) for how to add a `CheckpointSaver` to your graph.
 

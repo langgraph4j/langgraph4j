@@ -137,4 +137,4 @@ Apply retry policies only to idempotent operations, or operations that have thei
 
 ## Code Examples
 
-See [Hooks samples notebook](how-tos/hooks.ipynb)
+See [Hooks samples notebook](../how-tos/hooks.ipynb).
