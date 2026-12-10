@@ -779,7 +779,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                                             config,
                                                             returnFromEmbed.asStateData())
                                                     // FIX #306: AfterHook sanitize the result. It applies MARK_AS_REMOVAL and other transformations.
-                                                    .thenApply(result -> AgentState.updateState(Map.of(), result, stateGraph.getChannels()))
+                                                    .thenApply(result -> AgentState.updateState(Map.of(), result, stateGraph.channels()))
                                                     .join();
                                         } else {
                                             partialResultAfterHook = returnFromEmbed.asStateData();
