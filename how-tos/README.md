@@ -21,3 +21,7 @@ The current choice is to use [rapaio-jupyter-kernel](https://github.com/padreati
 * [parallel-search-mcp.ipynb](parallel-search-mcp.ipynb)
   > remote MCP server over streamable HTTP ( [Parallel Search](https://docs.parallel.ai/integrations/mcp/search-mcp) ), keyless web search and page fetching.
 
+## CI/CD orchestration
+
+* [cicd-orchestrator.ipynb](cicd-orchestrator.ipynb)
+  > Credential-free build/test simulation with bounded retries, an event trail, and checkpointed deployment approval. Includes deterministic tests; performs no real deployments.
