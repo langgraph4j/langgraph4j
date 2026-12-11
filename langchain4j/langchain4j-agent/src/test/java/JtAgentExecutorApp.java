@@ -1,5 +1,5 @@
-//DEPS org.bsc.langgraph4j:langgraph4j-langchain4j-agentexecutor:2.0.0-beta2
-//DEPS org.bsc.langgraph4j:langgraph4j-javelit:2.0.0-beta2
+//DEPS org.bsc.langgraph4j:langgraph4j-langchain4j-agentexecutor:2.0.0-beta3
+//DEPS org.bsc.langgraph4j:langgraph4j-javelit:2.0.0-beta3
 //DEPS net.sourceforge.plantuml:plantuml-mit:1.2025.10
 //DEPS dev.langchain4j:langchain4j-bom:1.22.0@pom
 //DEPS dev.langchain4j:langchain4j-open-ai
