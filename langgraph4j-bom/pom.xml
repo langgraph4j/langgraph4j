@@ -61,6 +61,13 @@
                 <version>${project.version}</version>
             </dependency>
 
+            <!-- Jackson integration modules share the LangGraph4j release version. -->
+            <dependency>
+                <groupId>org.bsc.langgraph4j</groupId>
+                <artifactId>langgraph4j-jackson3</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
             <!-- AG UI Integration -->
             <dependency>
                 <groupId>org.bsc.langgraph4j</groupId>
