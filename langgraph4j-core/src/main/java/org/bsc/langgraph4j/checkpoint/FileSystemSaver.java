@@ -6,7 +6,6 @@ import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.serializer.CheckpointListSerializer;
 import org.bsc.langgraph4j.serializer.Serializer;
 import org.bsc.langgraph4j.serializer.StateSerializer;
-import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonCheckpointListSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 
@@ -57,7 +56,7 @@ public class FileSystemSaver extends AbstractCheckpointSaver implements LG4JLogg
             }
         }
 
-        this.extension = ( checkpointsSerializer instanceof JacksonCheckpointListSerializer ) ? "-saver.json" : "-saver.bin" ;
+        this.extension = ( "application/json".equals(checkpointsSerializer.contentType()) ) ? "-saver.json" : "-saver.bin" ;
 
     }
 

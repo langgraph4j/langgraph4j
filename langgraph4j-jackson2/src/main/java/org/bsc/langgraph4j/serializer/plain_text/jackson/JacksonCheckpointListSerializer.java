@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.LinkedList;
 import java.util.List;
 
-public class JacksonCheckpointListSerializer implements Serializer<LinkedList<Checkpoint>> {
+class JacksonCheckpointListSerializer implements Serializer<LinkedList<Checkpoint>> {
 
     protected final JsonMapper objectMapper;
 

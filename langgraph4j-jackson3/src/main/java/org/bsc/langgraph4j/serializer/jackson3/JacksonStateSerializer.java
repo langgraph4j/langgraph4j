@@ -1,6 +1,8 @@
 package org.bsc.langgraph4j.serializer.jackson3;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import org.bsc.langgraph4j.checkpoint.Checkpoint;
+import org.bsc.langgraph4j.serializer.Serializer;
 import org.bsc.langgraph4j.serializer.plain_text.PlainTextStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.AgentStateFactory;
@@ -11,6 +13,7 @@ import tools.jackson.databind.module.SimpleModule;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
@@ -95,6 +98,11 @@ public class JacksonStateSerializer <State extends AgentState> extends PlainText
             }
         }
         return stateFactory().apply(data);
+    }
+
+    @Override
+    public Serializer<LinkedList<Checkpoint>> asCheckpointListSerializer() {
+        return new JacksonCheckpointListSerializer(this);
     }
 
 }

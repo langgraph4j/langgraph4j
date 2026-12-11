@@ -7,7 +7,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.List;
 
-import static org.bsc.langgraph4j.serializer.plain_text.jackson.TypeMapper.TYPE_PROPERTY;
+import static org.bsc.langgraph4j.serializer.jackson3.TypeMapper.TYPE_PROPERTY;
 
 /**
  * A functional interface for deserializing a {@link JsonNode} into an object of type {@code T}.

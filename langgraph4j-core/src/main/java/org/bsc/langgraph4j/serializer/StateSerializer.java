@@ -1,5 +1,6 @@
 package org.bsc.langgraph4j.serializer;
 
+import org.bsc.langgraph4j.checkpoint.Checkpoint;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.AgentStateFactory;
 import org.bsc.langgraph4j.utils.Types;
@@ -56,5 +57,7 @@ public abstract class StateSerializer<State extends AgentState> implements Seria
                 .map( args -> (Class<State>)args[0] );
     }
 
+
+    public abstract Serializer<LinkedList<Checkpoint>> asCheckpointListSerializer();
 
 }

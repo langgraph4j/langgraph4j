@@ -8,7 +8,7 @@ import java.io.ObjectInput;
 import java.io.ObjectOutput;
 import java.util.LinkedList;
 
-public class StdCheckpointListSerializer implements StdSerializer<LinkedList<Checkpoint>> {
+class StdCheckpointListSerializer implements StdSerializer<LinkedList<Checkpoint>> {
 
     private final CheckpointSerializer serializer;
 
