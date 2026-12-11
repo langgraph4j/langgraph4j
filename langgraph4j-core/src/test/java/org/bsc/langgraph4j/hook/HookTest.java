@@ -6,17 +6,22 @@ import org.bsc.langgraph4j.action.AsyncNodeActionWithConfig;
 import org.bsc.langgraph4j.action.Command;
 import org.bsc.langgraph4j.node.Node;
 import org.bsc.langgraph4j.prebuilt.MessagesState;
+import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.AgentStateFactory;
 import org.bsc.langgraph4j.state.Channel;
+import org.bsc.langgraph4j.state.Channels;
 import org.bsc.langgraph4j.state.Reducer;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 import static java.util.concurrent.CompletableFuture.completedFuture;
+import static org.bsc.langgraph4j.StateGraph.END;
+import static org.bsc.langgraph4j.StateGraph.START;
 import static org.bsc.langgraph4j.utils.CollectionsUtils.mergeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -243,6 +248,112 @@ public class HookTest implements LG4JLoggable {
         hooksValueMap = (Map<String,Object>)beforeCallResult.get(NestedEdgeHook.HOOKS_ATTRIBUTE);
         assertTrue( hooksValueMap.containsKey("node_1"));
         assertIterableEquals( List.of( "level2", "level1"),  (Iterable<?>) hooksValueMap.get("node_1") );
+    }
+
+    @Test
+    public void testEdgeBeforeCallHookDoesNotDuplicateExistingChannels() {
+        final Map<String, Channel<?>> schema = mergeMap( MessagesState.SCHEMA,
+                Map.of( NestedEdgeHook.AFTER_CALL_ATTRIBUTE, new SumValueChannel(),
+                        "events", Channels.appenderWithDuplicate(ArrayList::new) ));
+
+        var state = stateFactory().apply(Map.of(
+                MessagesState.MESSAGES, new ArrayList<>(List.of("m1")),
+                "events", new ArrayList<>(List.of("e1")),
+                NestedEdgeHook.AFTER_CALL_ATTRIBUTE, 5
+        ));
+
+        var hooks = new EdgeHooks<State>();
+        hooks.beforeCalls.add((sourceId, s, cfg) ->
+                completedFuture(new Command(Map.of("tag", "audited"))));
+
+        var resultState = hooks.beforeCalls.apply("node_1", state, RunnableConfig.empty(), State::new, schema).join();
+
+        assertIterableEquals(List.of("m1"), resultState.messages());
+        assertIterableEquals(List.of("e1"), resultState.<List<String>>value("events").orElseThrow());
+        assertEquals(Optional.of(5), resultState.edgeAfterCalls());
+        assertEquals(Optional.of("audited"), resultState.value("tag"));
+    }
+
+    @Test
+    public void testEdgeBeforeCallHooksApplyReducersOnceInLifoOrder() {
+        final Map<String, Channel<?>> schema = mergeMap( MessagesState.SCHEMA,
+                Map.of( NestedEdgeHook.AFTER_CALL_ATTRIBUTE, new SumValueChannel() ));
+
+        var state = stateFactory().apply(Map.of(
+                MessagesState.MESSAGES, new ArrayList<>(List.of("init")),
+                NestedEdgeHook.AFTER_CALL_ATTRIBUTE, 5
+        ));
+
+        var hooks = new EdgeHooks<State>();
+        hooks.beforeCalls.add((sourceId, s, cfg) ->
+                completedFuture(new Command(Map.of(
+                        MessagesState.MESSAGES, "h1",
+                        NestedEdgeHook.AFTER_CALL_ATTRIBUTE, 2
+                ))));
+        hooks.beforeCalls.add((sourceId, s, cfg) ->
+                completedFuture(new Command(Map.of(
+                        MessagesState.MESSAGES, "h2",
+                        NestedEdgeHook.AFTER_CALL_ATTRIBUTE, 1
+                ))));
+
+        var resultState = hooks.beforeCalls.apply("node_1", state, RunnableConfig.empty(), State::new, schema).join();
+
+        assertIterableEquals(List.of("init", "h2", "h1"), resultState.messages());
+        assertEquals(Optional.of(8), resultState.edgeAfterCalls());
+    }
+
+    @Test
+    public void testEdgeBeforeCallHookHonorsRemovalAndResetMarkers() {
+        var state = stateFactory().apply(Map.of(
+                MessagesState.MESSAGES, new ArrayList<>(List.of("old")),
+                "temp", "ephemeral"
+        ));
+
+        var hooks = new EdgeHooks<State>();
+        hooks.beforeCalls.add((sourceId, s, cfg) ->
+                completedFuture(new Command(Map.of(
+                        "temp", AgentState.MARK_FOR_REMOVAL,
+                        MessagesState.MESSAGES, AgentState.MARK_FOR_RESET
+                ))));
+
+        var resultState = hooks.beforeCalls.apply("node_1", state, RunnableConfig.empty(), State::new, MessagesState.SCHEMA).join();
+
+        assertFalse(resultState.data().containsKey("temp"));
+        assertIterableEquals(List.of(), resultState.messages());
+    }
+
+    @Test
+    public void testCompiledGraphConditionalEdgeSeesSingleAppliedBeforeCallHookState() throws Exception {
+        final Map<String, Channel<?>> schema = mergeMap( MessagesState.SCHEMA,
+                Map.of( NestedEdgeHook.AFTER_CALL_ATTRIBUTE, new SumValueChannel() ));
+
+        var workflow = new StateGraph<>(schema, State::new)
+                .addNode("step1", (state, config) -> completedFuture(Map.of(
+                        MessagesState.MESSAGES, "from-step1",
+                        NestedEdgeHook.AFTER_CALL_ATTRIBUTE, 5
+                )))
+                .addNode("ok", (state, config) -> completedFuture(Map.of("route", "ok")))
+                .addNode("corrupted", (state, config) -> completedFuture(Map.of("route", "corrupted")))
+                .addEdge(START, "step1")
+                .addBeforeCallEdgeHook("step1", (sourceId, state, config) -> completedFuture(new Command(Map.of(
+                        NestedEdgeHook.AFTER_CALL_ATTRIBUTE, 1,
+                        "tag", "checked"
+                ))))
+                .addConditionalEdges("step1",
+                        state -> {
+                            boolean valid = List.of("from-step1").equals(state.messages())
+                                    && state.edgeAfterCalls().equals(Optional.of(6))
+                                    && state.value("tag").equals(Optional.of("checked"));
+                            return completedFuture(valid ? "ok" : "corrupted");
+                        },
+                        Map.of("ok", "ok", "corrupted", "corrupted"))
+                .addEdge("ok", END)
+                .addEdge("corrupted", END)
+                .compile();
+
+        var finalState = workflow.invoke(GraphInput.noArgs(), RunnableConfig.empty()).orElseThrow();
+
+        assertEquals(Optional.of("ok"), finalState.value("route"));
     }
 
 }
