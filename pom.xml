@@ -226,6 +226,7 @@
         <module>langgraph4j-core</module>
         <module>langgraph4j-dsl</module>
         <!-- Jackson integration modules are published separately for each major version. -->
+        <module>langgraph4j-jackson2</module>
         <module>langgraph4j-jackson3</module>
         <module>langgraph4j-bom</module>
 

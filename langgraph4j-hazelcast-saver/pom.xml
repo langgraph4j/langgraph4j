@@ -23,7 +23,7 @@
 
     <properties>
         <hazelcast.version>5.7.0</hazelcast.version>
-        <jackson.version>2.21.1</jackson.version>
+        <jackson.version>2.21.8</jackson.version>
     </properties>
 
     <dependencies>
@@ -38,15 +38,23 @@
             <artifactId>jspecify</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>org.bsc.langgraph4j</groupId>
+            <artifactId>langgraph4j-jackson2</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- Needed at runtime only for the JSON path (JacksonCheckpointListSerializer). Declared
              "provided" like langgraph4j-core so binary-only consumers don't pull Jackson transitively;
-             supply Jackson yourself when using a JacksonStateSerializer. -->
+             supply Jackson yourself when using a JacksonStateSerializer.
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
             <scope>provided</scope>
         </dependency>
+        -->
+
         <dependency>
             <groupId>org.bsc.langgraph4j</groupId>
             <artifactId>langgraph4j-core</artifactId>

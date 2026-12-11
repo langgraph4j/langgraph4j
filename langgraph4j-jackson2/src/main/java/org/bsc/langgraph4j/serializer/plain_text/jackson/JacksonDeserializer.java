@@ -3,6 +3,7 @@ package org.bsc.langgraph4j.serializer.plain_text.jackson;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeType;
 
 import java.io.IOException;
 import java.util.List;
@@ -46,9 +47,9 @@ public interface JacksonDeserializer<T> {
             return null;
         }
         return switch( valueNode.getNodeType() ) {
-            case NULL, MISSING -> null;
-            case ARRAY -> objectMapper.treeToValue(valueNode, List.class);
-            case OBJECT, POJO -> {
+            case JsonNodeType.NULL, JsonNodeType.MISSING -> null;
+            case JsonNodeType.ARRAY -> objectMapper.treeToValue(valueNode, List.class);
+            case JsonNodeType.OBJECT, JsonNodeType.POJO -> {
                 if (valueNode.has(TYPE_PROPERTY)) {
                     var type = valueNode.get(TYPE_PROPERTY).asText();
                     // Deserialize to a specific class
@@ -58,10 +59,10 @@ public interface JacksonDeserializer<T> {
                 }
                 yield objectMapper.treeToValue(valueNode, Object.class);
             }
-            case BOOLEAN -> valueNode.asBoolean();
-            case NUMBER -> valueNode.numberValue();
-            case STRING -> valueNode.asText();
-            case BINARY -> valueNode.binaryValue();
+            case JsonNodeType.BOOLEAN -> valueNode.asBoolean();
+            case JsonNodeType.NUMBER -> valueNode.numberValue();
+            case JsonNodeType.STRING -> valueNode.asText();
+            case JsonNodeType.BINARY -> valueNode.binaryValue();
         };
 
     }

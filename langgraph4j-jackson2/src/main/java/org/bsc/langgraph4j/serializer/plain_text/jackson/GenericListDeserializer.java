@@ -10,8 +10,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import java.io.IOException;
 import java.util.*;
 
-import static org.bsc.langgraph4j.serializer.plain_text.jackson.TypeMapper.TYPE_PROPERTY;
-
 class GenericListDeserializer extends StdDeserializer<List<Object>> {
 
     final TypeMapper typeMapper;

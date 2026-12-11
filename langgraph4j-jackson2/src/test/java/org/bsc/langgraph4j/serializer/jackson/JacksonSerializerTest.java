@@ -74,14 +74,14 @@ public class JacksonSerializerTest {
 
         var json = serializer.writeDataAsString(state);
 
-        assertNotNull(json);
+        Assertions.assertNotNull(json);
         assertFalse(json.isEmpty());
 
         AgentState deserializedState = serializer.readDataFromString(json);
 
-        assertNotNull(deserializedState);
-        assertEquals( 1, deserializedState.data().size() );
-        assertEquals( "value1", deserializedState.data().get("prop1") );
+        Assertions.assertNotNull(deserializedState);
+        Assertions.assertEquals( 1, deserializedState.data().size() );
+        Assertions.assertEquals( "value1", deserializedState.data().get("prop1") );
     }
 
     @Test
@@ -92,13 +92,13 @@ public class JacksonSerializerTest {
         NodeOutput<AgentState> output = new NodeOutput<>("node", new State(Map.of()));
         var mapper = serializer.objectMapper();
         var json = mapper.writeValueAsString(output);
-        assertEquals("""
+        Assertions.assertEquals("""
                 {"end":false,"node":"node","start":false,"state":{"data":{}}}""", json );
 
         output = new NodeOutput<>("node", new State(Map.of()));
         json = serializer.objectMapper().writeValueAsString(output);
 
-        assertEquals( """
+        Assertions.assertEquals( """
                 {"end":false,"node":"node","start":false,"state":{"data":{}}}""", json );
     }
 
@@ -149,16 +149,16 @@ public class JacksonSerializerTest {
         assertEquals( data.get("boolean"), clonedData.get("boolean") );
         assertEquals( data.get("long"), clonedData.get("long") );
         assertEquals( data.get("double"), clonedData.get("double") );
-        assertInstanceOf( Number.class, data.get("big_decimal"));
-        assertInstanceOf( Number.class, clonedData.get("big_decimal"));
-        assertEquals( Objects.toString(data.get("big_decimal")), Objects.toString(clonedData.get("big_decimal")) );
-        assertInstanceOf( Map.class, clonedData.get("person") );
+        Assertions.assertInstanceOf( Number.class, data.get("big_decimal"));
+        Assertions.assertInstanceOf( Number.class, clonedData.get("big_decimal"));
+        Assertions.assertEquals( Objects.toString(data.get("big_decimal")), Objects.toString(clonedData.get("big_decimal")) );
+        Assertions.assertInstanceOf( Map.class, clonedData.get("person") );
         @SuppressWarnings("unchecked")
         final Map<String,Object> personMap = (Map<String, Object>) clonedData.get("person");
-        assertInstanceOf( Person.class, data.get("person") );
+        Assertions.assertInstanceOf( Person.class, data.get("person") );
         final Person person = (Person) data.get("person");
-        assertEquals( person.name(), personMap.get("name"));
-        assertEquals( person.age(), personMap.get("age"));
+        Assertions.assertEquals( person.name(), personMap.get("name"));
+        Assertions.assertEquals( person.age(), personMap.get("age"));
 
     }
 
@@ -192,9 +192,9 @@ public class JacksonSerializerTest {
 
         var result = cpSerializer.writeDataAsString( checkpoints );
 
-        assertNotNull( result );
+        Assertions.assertNotNull( result );
 
-        assertEquals("""
+        Assertions.assertEquals("""
                 [
                 {"@type":"org.bsc.langgraph4j.checkpoint.Checkpoint","id":"ID1","nodeId":"NODE1","nextNodeId":"NEXT_NODE2","savedAt":"2025-09-10T10:37:31Z","state":{"prop1":"value1"}},
                 {"@type":"org.bsc.langgraph4j.checkpoint.Checkpoint","id":"ID2","nodeId":"NODE2","nextNodeId":"NEXT_NODE3","savedAt":"2025-09-10T10:37:32Z","state":{"prop2":"value2","prop1":"value1"}},
@@ -204,7 +204,7 @@ public class JacksonSerializerTest {
 
         final var newCheckpoints = cpSerializer.readDataFromString( result );
 
-        assertNotNull( newCheckpoints );
+        Assertions.assertNotNull( newCheckpoints );
         assertEquals( checkpoints.size(), newCheckpoints.size() );
         for( int i = 0 ; i < checkpoints.size(); i++ ) {
             assertEquals( checkpoints.get(i).id(), newCheckpoints.get(i).id() );
@@ -230,7 +230,7 @@ public class JacksonSerializerTest {
 
         final var checkpoints = cpSerializer.readDataFromString( legacyJson );
 
-        assertNotNull( checkpoints );
+        Assertions.assertNotNull( checkpoints );
         assertEquals( 1, checkpoints.size() );
         final var checkpoint = checkpoints.get(0);
         assertEquals( "ID1", checkpoint.id() );
@@ -300,7 +300,7 @@ public class JacksonSerializerTest {
 
         final var jsonString = stateSerializer.writeDataAsString( state.data() );
 
-        assertNotNull(jsonString);
+        Assertions.assertNotNull(jsonString);
 
         final var jsonDeserializedData = stateSerializer.objectMapper().readValue( jsonString, new TypeReference<Map<String,Object>>(){});
 

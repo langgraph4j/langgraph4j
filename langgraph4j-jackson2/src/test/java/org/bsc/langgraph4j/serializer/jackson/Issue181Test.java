@@ -30,6 +30,6 @@ public class Issue181Test {
 
         var cloned = ser.cloneObject( largeMap );
 
-        assertNotNull( cloned );
+        Assertions.assertNotNull( cloned );
     }
 }

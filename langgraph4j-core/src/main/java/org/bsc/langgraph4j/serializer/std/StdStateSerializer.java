@@ -1,5 +1,7 @@
 package org.bsc.langgraph4j.serializer.std;
 
+import org.bsc.langgraph4j.checkpoint.Checkpoint;
+import org.bsc.langgraph4j.serializer.Serializer;
 import org.bsc.langgraph4j.serializer.StateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.AgentStateFactory;
@@ -12,7 +14,6 @@ public abstract class StdStateSerializer<State extends AgentState> extends State
     protected StdStateSerializer(AgentStateFactory<State> stateFactory ) {
         super( stateFactory );
     }
-
 
     @Override
     public final void write(State object, ObjectOutput out) throws IOException {
@@ -48,5 +49,12 @@ public abstract class StdStateSerializer<State extends AgentState> extends State
             return readData(ois);
         }
     }
+
+    @Override
+    public Serializer<LinkedList<Checkpoint>> asCheckpointListSerializer() {
+        return new StdCheckpointListSerializer(this);
+    }
+
+
 
 }
