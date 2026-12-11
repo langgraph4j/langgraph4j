@@ -1,6 +1,6 @@
 //REPOS mavenlocal,mavencentral
-//DEPS org.bsc.langgraph4j:langgraph4j-springai-agentexecutor:2.0.0-beta2
-//DEPS org.bsc.langgraph4j:langgraph4j-javelit:2.0.0-beta2
+//DEPS org.bsc.langgraph4j:langgraph4j-springai-agentexecutor:2.0.0-beta3
+//DEPS org.bsc.langgraph4j:langgraph4j-javelit:2.0.0-beta3
 //DEPS net.sourceforge.plantuml:plantuml-mit:1.2025.10
 //DEPS org.springframework.ai:spring-ai-bom:2.1.0@pom
 //DEPS org.springframework.ai:spring-ai-client-chat
