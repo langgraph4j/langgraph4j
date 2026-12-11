@@ -1,17 +1,14 @@
 package org.bsc.langgraph4j.spring.ai.serializer.jackson;
 
-import com.fasterxml.jackson.core.JacksonException;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import org.springframework.ai.content.Media;
 import org.springframework.util.MimeType;
-
-import java.io.IOException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.databind.ser.std.StdSerializer;
 
 public interface MediaHandler {
 
@@ -22,15 +19,15 @@ public interface MediaHandler {
         }
 
         @Override
-        public void serialize(Media media, JsonGenerator gen, SerializerProvider serializerProvider) throws IOException {
+        public void serialize(Media media, JsonGenerator gen, SerializationContext ctx) {
 
             gen.writeStartObject();
-            gen.writeStringField("@type", Media.class.getName()); // nullable
-            gen.writeStringField("id", media.getId()); // nullable
-            gen.writeStringField("name", media.getName()); // nullable
-            gen.writeStringField("mimetype", "%s/%s".formatted( media.getMimeType().getType(),
+            gen.writeStringProperty("@type", Media.class.getName()); // nullable
+            gen.writeStringProperty("id", media.getId()); // nullable
+            gen.writeStringProperty("name", media.getName()); // nullable
+            gen.writeStringProperty("mimetype", "%s/%s".formatted( media.getMimeType().getType(),
                                                                             media.getMimeType().getSubtype()));
-            gen.writeBinaryField( "data", media.getDataAsByteArray());
+            gen.writeBinaryProperty( "data", media.getDataAsByteArray());
             gen.writeEndObject();
         }
     }
@@ -42,17 +39,17 @@ public interface MediaHandler {
         }
 
         @Override
-        public Media deserialize(JsonParser p, DeserializationContext deserializationContext) throws IOException, JacksonException {
-            final JsonNode node = p.getCodec().readTree(p);
+        public Media deserialize(JsonParser p, DeserializationContext ctx)  {
+            final JsonNode node = p.objectReadContext().readTree(p);
 
             var idNode = node.get("id");
             var nameNode = node.get("name");
-            var mimeType = node.get("mimetype").asText();
+            var mimeType = node.get("mimetype").asString();
             var data = node.get("data").binaryValue();
 
             return Media.builder()
-                    .id(idNode.isNull() ? null : idNode.asText())
-                    .name( nameNode.isNull() ? null : nameNode.asText() )
+                    .id( idNode.isNull() ? null : idNode.asString())
+                    .name( nameNode.isNull() ? null : nameNode.asString())
                     .mimeType(MimeType.valueOf(mimeType))
                     .data( data )
                     .build();

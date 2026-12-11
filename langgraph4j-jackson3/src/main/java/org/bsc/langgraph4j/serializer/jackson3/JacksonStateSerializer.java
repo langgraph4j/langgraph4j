@@ -5,6 +5,7 @@ import org.bsc.langgraph4j.serializer.plain_text.PlainTextStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.AgentStateFactory;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.module.SimpleModule;
 
@@ -22,7 +23,7 @@ import static java.util.Objects.requireNonNull;
  * @param <State> The type of the agent state to be serialized/deserialized.
  */
 public class JacksonStateSerializer <State extends AgentState> extends PlainTextStateSerializer<State> {
-    protected final ObjectMapper objectMapper;
+    private ObjectMapper objectMapper;
 
     protected TypeMapper typeMapper = new TypeMapper();
     private final Map<String, Object> transientData = new HashMap<>(8);
@@ -44,6 +45,12 @@ public class JacksonStateSerializer <State extends AgentState> extends PlainText
                 .addModule(module)
                 .build();
 
+    }
+
+    protected void addModule( JacksonModule module ) {
+        this.objectMapper = this.objectMapper.rebuild()
+                .addModule(module)
+                .build();
     }
 
     public TypeMapper typeMapper() {

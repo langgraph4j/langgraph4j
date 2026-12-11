@@ -1,15 +1,15 @@
 package org.bsc.langgraph4j.spring.ai.serializer.jackson;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.content.Media;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ser.std.StdSerializer;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -36,15 +36,15 @@ public interface UserMessageHandler {
         }
 
         @Override
-        public void serialize(UserMessage msg, JsonGenerator gen, SerializerProvider provider) throws IOException {
+        public void serialize(UserMessage msg, JsonGenerator gen, SerializationContext ctx)  {
             gen.writeStartObject();
-            gen.writeStringField("@type", msg.getMessageType().name());
-            gen.writeStringField( Field.TEXT.name, msg.getText() );
+            gen.writeStringProperty("@type", msg.getMessageType().name());
+            gen.writeStringProperty( Field.TEXT.name, msg.getText() );
             var media = msg.getMedia();
             if( !media.isEmpty()) {
-                gen.writeArrayFieldStart( Field.MEDIA.name );
+                gen.writeArrayPropertyStart( Field.MEDIA.name );
                 for( var m : media ) {
-                    gen.writeObject( m );
+                    gen.writePOJO( m );
                 }
                 gen.writeEndArray();
             }
@@ -60,14 +60,13 @@ public interface UserMessageHandler {
         }
 
         @Override
-        public UserMessage deserialize(JsonParser jsonParser, DeserializationContext ctx) throws IOException {
-            var mapper = (ObjectMapper) jsonParser.getCodec();
-            ObjectNode node = mapper.readTree(jsonParser);
+        public UserMessage deserialize(JsonParser jsonParser, DeserializationContext ctx)  {
+            ObjectNode node = jsonParser.objectReadContext().readTree(jsonParser);
 
             var textNode = node.get( Field.TEXT.name) ;
             var resultBuilder = UserMessage.builder()
-                    .text( textNode.asText() )
-                    .metadata( deserializeMetadata( mapper, node ) );
+                    .text(textNode.asString())
+                    .metadata( deserializeMetadata( ctx, node ) );
                     ;
 
             var mediaNode = node.findValue( Field.MEDIA.name );
@@ -75,7 +74,7 @@ public interface UserMessageHandler {
                 var mediaList = new ArrayList<Media>(mediaNode.size());
 
                 for( var mediaNodeItem : mediaNode ) {
-                    mediaList.add( mapper.treeToValue( mediaNodeItem, Media.class ) );
+                    mediaList.add( ctx.readTreeAsValue( mediaNodeItem, Media.class ) );
                 }
                 resultBuilder.media( mediaList );
 

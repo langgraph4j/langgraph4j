@@ -226,7 +226,7 @@ public class StreamingTestITest {
             if( lastMessage instanceof AssistantMessage assistantMessage ) {
                 if( assistantMessage.hasToolCalls() ) {
 
-                    return toolService.executeFunctions( assistantMessage.getToolCalls(), state.data(), MessagesState.MESSAGES_STATE )
+                    return toolService.executeFunctions( assistantMessage.getToolCalls(), state.data(), MessagesState.MESSAGES )
                             .thenApply(Command::update);
 
                 }
