@@ -67,10 +67,7 @@ public class EdgeHooks<State extends AgentState> {
                             (f1, f2) -> f1.thenCompose(v -> f2) // Combiner for parallel streams
                     );
 
-            return futureReturn.thenApply( processedResult -> {
-                final var newStateData = state.update(processedResult, schema);
-                return stateFactory.apply(newStateData);
-            });
+            return futureReturn.thenApply(stateFactory);
         }
 
     }
