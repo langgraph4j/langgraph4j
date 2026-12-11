@@ -1,6 +1,8 @@
 package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.utils.SqlResource;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +15,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.logging.LogManager;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -25,6 +28,14 @@ public class PostgresSaverV2Test extends AbstractCheckpointSaverTest {
             new PostgreSQLContainer<>("pgvector/pgvector:pg16")
                     .withDatabaseName(DATABASE_NAME)
                     .waitingFor(new CustomPostgreSQLWaitStrategy());
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @BeforeAll
     public static void init() throws IOException {

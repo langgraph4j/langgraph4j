@@ -44,6 +44,16 @@
             <version>${mongodb.driver.version}</version>
         </dependency>
 
+        <!--
+        TEST DEPENDENCY
+        -->
+        <dependency>
+            <groupId>${project.parent.groupId}</groupId>
+            <artifactId>langgraph4j-jackson2</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

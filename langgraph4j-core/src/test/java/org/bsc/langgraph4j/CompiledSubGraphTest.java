@@ -11,6 +11,7 @@ import org.bsc.langgraph4j.hook.LogNodeHook;
 import org.bsc.langgraph4j.hook.WrapCallHookSubgraphAware;
 import org.bsc.langgraph4j.node.Node;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.Channel;
 import org.bsc.langgraph4j.state.Channels;
@@ -219,17 +220,19 @@ public class CompiledSubGraphTest implements LG4JTestUtil {
     @EnumSource( CompiledGraph.StreamMode.class )
     void testCompiledSubGraphInterruptionUsingException( CompiledGraph.StreamMode mode ) throws Exception {
 
-        final var saver = new FileSystemSaver( Path.of("target", "testCompiledSubGraphInterruptionUsingException"), StateSerializerEnum.JSON.stateSerializer );
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
-        var compileConfig = CompileConfig.builder()
+        final var saver = new FileSystemSaver( Path.of("target", "testCompiledSubGraphInterruptionUsingException"), stateSerializer );
+
+        final var compileConfig = CompileConfig.builder()
                 .checkpointSaver(saver)
                 .build();
 
         final var subGraph = subGraphWithException(
                 saver,
-                StateSerializerEnum.JSON.stateSerializer); // create subgraph
+                stateSerializer); // create subgraph
 
-        var parentGraph =  new StateGraph<>(State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+        var parentGraph =  new StateGraph<>(State.SCHEMA, stateSerializer)
                 .addEdge(START, "NODE1")
                 .addNode("NODE1", buildActionFactory("NODE1"))
                 .addNode("NODE2", buildActionFactory("NODE2"))
@@ -319,15 +322,12 @@ public class CompiledSubGraphTest implements LG4JTestUtil {
     }
 
     private static Stream<Arguments> provideInterruptionData() {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
         return Stream.of(
-                Arguments.of(false, StateSerializerEnum.JSON.stateSerializer, CompiledGraph.StreamMode.VALUES),
-                Arguments.of(false, StateSerializerEnum.BINARY.stateSerializer, CompiledGraph.StreamMode.VALUES),
-                Arguments.of(false, StateSerializerEnum.JSON.stateSerializer, CompiledGraph.StreamMode.SNAPSHOTS),
-                Arguments.of(false, StateSerializerEnum.BINARY.stateSerializer, CompiledGraph.StreamMode.SNAPSHOTS),
-                Arguments.of(true, StateSerializerEnum.JSON.stateSerializer, CompiledGraph.StreamMode.VALUES),
-                Arguments.of(true, StateSerializerEnum.BINARY.stateSerializer, CompiledGraph.StreamMode.VALUES),
-                Arguments.of(true, StateSerializerEnum.JSON.stateSerializer, CompiledGraph.StreamMode.SNAPSHOTS),
-                Arguments.of(true, StateSerializerEnum.BINARY.stateSerializer, CompiledGraph.StreamMode.SNAPSHOTS)
+                Arguments.of(false, stateSerializer, CompiledGraph.StreamMode.VALUES),
+                Arguments.of(false, stateSerializer, CompiledGraph.StreamMode.SNAPSHOTS),
+                Arguments.of(true, stateSerializer, CompiledGraph.StreamMode.VALUES),
+                Arguments.of(true, stateSerializer, CompiledGraph.StreamMode.SNAPSHOTS)
         );
     }
 
@@ -558,13 +558,14 @@ public class CompiledSubGraphTest implements LG4JTestUtil {
     @ParameterizedTest
     @EnumSource( GraphCompileEnum.class     )
     public void testCompiledSubGraphTracking( GraphCompileEnum graphCompile ) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
         final var subGraphNodeId = "subgraph1";
         final var subSubGraphNodeId = "subgraph2" ;
 
         final var saver = new FileSystemSaver(
                 Paths.get("target", "testCompiledSubGraphTracking"),
-                StateSerializerEnum.JSON.stateSerializer);
+                stateSerializer);
 
         var subSubGraph = new StateGraph<>(State.SCHEMA, State::new)
                 .addNode("foo1", actionBuilder().message("foo1").build())
@@ -636,10 +637,10 @@ public class CompiledSubGraphTest implements LG4JTestUtil {
 
     @Test
     public  void testCompiledSubGraphHookTest() throws Exception {
-
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
         final var saver = new FileSystemSaver(
                 Paths.get("target", "testCompiledSubGraphHookTest"),
-                StateSerializerEnum.JSON.stateSerializer);
+                stateSerializer);
 
         final var graphCompile = GraphCompileEnum.GRAPH_WITH_ID;
 
@@ -724,6 +725,7 @@ public class CompiledSubGraphTest implements LG4JTestUtil {
     @ParameterizedTest
     @EnumSource( ResumeOptionEnum.class )
     public void testIssue326(ResumeOptionEnum resumeOption ) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
         final Map<String, Channel<?>> schema = Map.of(
                 "logs", Channels.appender(ArrayList::new)
@@ -731,7 +733,7 @@ public class CompiledSubGraphTest implements LG4JTestUtil {
 
         final var saver = new FileSystemSaver(
                 Paths.get("target", "testIssue326"),
-                StateSerializerEnum.JSON.stateSerializer);
+                stateSerializer);
 
         // Subgraph with two nodes
         var subGraph = new StateGraph<>(schema, AgentState::new)

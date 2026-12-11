@@ -1,6 +1,8 @@
 package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
@@ -13,6 +15,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Properties;
 import java.util.logging.LogManager;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,6 +34,14 @@ public class PostgresSaverTest extends AbstractCheckpointSaverTest {
             new PostgreSQLContainer<>(IMAGES[1])
                     .withDatabaseName(DATABASE_NAME)
                     .waitingFor(new CustomPostgreSQLWaitStrategy());
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @BeforeAll
     public static void init() throws IOException {
@@ -88,10 +99,11 @@ public class PostgresSaverTest extends AbstractCheckpointSaverTest {
 
     @Test
     public void testBuilderSinglePropertyApplied() throws Exception {
+        final var stateSerializer = stateSerializers().toList().getLast();
         var saver = buildPostgresSaver()
                 .property("ApplicationName", "lg4j-property-test")
                 .createTables(false)
-                .stateSerializer(StateSerializerEnum.BINARY.stateSerializer)
+                .stateSerializer(stateSerializer)
                 .build();
 
         try (var conn = saver.datasource.getConnection();
@@ -103,6 +115,7 @@ public class PostgresSaverTest extends AbstractCheckpointSaverTest {
 
     @Test
     public void testBuilderMultiplePropertiesApplied() throws Exception {
+        final var stateSerializer = stateSerializers().toList().getLast();
         var props = new Properties();
         props.setProperty("ApplicationName", "lg4j-props-test");
         props.setProperty("connectTimeout", "30");
@@ -110,7 +123,7 @@ public class PostgresSaverTest extends AbstractCheckpointSaverTest {
         var saver = buildPostgresSaver()
                 .properties(props)
                 .createTables(false)
-                .stateSerializer(StateSerializerEnum.BINARY.stateSerializer)
+                .stateSerializer(stateSerializer)
                 .build();
 
         try (var conn = saver.datasource.getConnection();
@@ -122,11 +135,12 @@ public class PostgresSaverTest extends AbstractCheckpointSaverTest {
 
     @Test
     public void testBuilderPropertyIgnoredWithExternalDatasource() throws Exception {
+        final var stateSerializer = stateSerializers().toList().getLast();
         // when datasource() is provided explicitly, property()/properties() have no effect
         var saver = buildPostgresSaverWithExistedDatasource()
                 .property("ApplicationName", "should-not-apply")
                 .createTables(false)
-                .stateSerializer(StateSerializerEnum.BINARY.stateSerializer)
+                .stateSerializer(stateSerializer)
                 .build();
 
         try (var conn = saver.datasource.getConnection();

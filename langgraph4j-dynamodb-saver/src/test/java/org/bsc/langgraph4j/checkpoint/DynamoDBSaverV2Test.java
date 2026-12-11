@@ -18,12 +18,15 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.logging.LogManager;
+import java.util.stream.Stream;
 
 import org.bsc.langgraph4j.CompileConfig;
 import org.bsc.langgraph4j.GraphInput;
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.StateGraph;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
@@ -31,6 +34,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.testcontainers.containers.FixedHostPortGenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
@@ -60,6 +64,14 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     private static final int DYNAMODB_PORT = 8000;
     private static final String TABLE_NAME = "lg4j-test-checkpoints-v2";
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @Container
     static final FixedHostPortGenericContainer<?> dynamoContainer =
@@ -144,15 +156,15 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-    StateGraph<State> singleNodeGraph(StateSerializerEnum param) throws Exception {
-        return new StateGraph<>(State.SCHEMA, param.stateSerializer)
+    StateGraph<State> singleNodeGraph(StateSerializer<State> stateSerializer) throws Exception {
+        return new StateGraph<>(State.SCHEMA, stateSerializer)
                 .addNode("agent_1", CustomNodeAction.of("agent_1"))
                 .addEdge(START, "agent_1")
                 .addEdge("agent_1", END);
     }
 
-    StateGraph<State> twoNodeGraph(StateSerializerEnum param) throws Exception {
-        return new StateGraph<>(State.SCHEMA, param.stateSerializer)
+    StateGraph<State> twoNodeGraph(StateSerializer<State> stateSerializer) throws Exception {
+        return new StateGraph<>(State.SCHEMA, stateSerializer)
                 .addNode("agent_1", CustomNodeAction.of("agent_1"))
                 .addNode("agent_2", CustomNodeAction.of("agent_2"))
                 .addEdge(START, "agent_1")
@@ -183,11 +195,11 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
     // ─── Release and tags ────────────────────────────────────────────────────────
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testReleaseCreatesVersionedTags(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
+    @MethodSource("stateSerializers")
+    void testReleaseCreatesVersionedTags(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
         final var config = thread("thread-tags");
-        final var workflow = singleNodeGraph(param).compile(CompileConfig.builder()
+        final var workflow = singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .releaseThread(true)
                 .build());
@@ -222,7 +234,7 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
         assertTrue(saver.lastTag(thread("never-released")).isEmpty());
 
         // tags are persisted, not held in memory
-        final var other = reuseSaver(param.stateSerializer);
+        final var other = reuseSaver(stateSerializer);
         assertEquals(ids(tag2), ids(other.tag(config, 2).orElseThrow()));
 
         // no ACTIVE item left: 3 tags under THREAD_thread-tags
@@ -230,10 +242,10 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
     }
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testVersionsArePerThreadName(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
-        final var workflow = singleNodeGraph(param).compile(CompileConfig.builder()
+    @MethodSource("stateSerializers")
+    void testVersionsArePerThreadName(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
+        final var workflow = singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .build());
 
@@ -246,11 +258,11 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
     }
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testReleaseOnErrorIsRecorded(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
+    @MethodSource("stateSerializers")
+    void testReleaseOnErrorIsRecorded(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
         final var config = thread("thread-error");
-        final var workflow = singleNodeGraph(param).compile(CompileConfig.builder()
+        final var workflow = singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .releaseThread(false)
                 .build());
@@ -262,16 +274,16 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
         assertFalse(tag.checkpoints().isEmpty());
         assertTrue(workflow.getStateHistory(config).isEmpty());
 
-        final var tags = dashboard(param.stateSerializer).selectAllTags();
+        final var tags = dashboard(stateSerializer).selectAllTags();
         assertEquals(1, tags.size());
         assertTrue(tags.get(0).isError());
         assertEquals("simulated failure", tags.get(0).message());
     }
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testReleaseWithoutActiveThread(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
+    @MethodSource("stateSerializers")
+    void testReleaseWithoutActiveThread(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
 
         final var tag = saver.release(thread("thread-empty"));
 
@@ -281,18 +293,18 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
     }
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testConcurrentReleaseCreatesOneTag(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
+    @MethodSource("stateSerializers")
+    void testConcurrentReleaseCreatesOneTag(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
         final var config = thread("thread-race");
-        singleNodeGraph(param).compile(CompileConfig.builder()
+        singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                         .checkpointSaver(saver)
                         .releaseThread(false)
                         .build())
                 .invoke(GraphInput.args(Map.of("input", "x")), config);
 
         // two saver instances (separate locks), as two processes releasing the same execution
-        final var savers = List.of(reuseSaver(param.stateSerializer), reuseSaver(param.stateSerializer));
+        final var savers = List.of(reuseSaver(stateSerializer), reuseSaver(stateSerializer));
         final List<Callable<BaseCheckpointSaver.Tag>> releases = new ArrayList<>();
         savers.forEach(s -> releases.add(() -> s.release(config)));
 
@@ -308,14 +320,14 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
             executor.shutdownNow();
         }
         assertEquals(1, countItems(saver, "THREAD_thread-race"));
-        assertEquals(1, dashboard(param.stateSerializer).selectAllTags().size());
+        assertEquals(1, dashboard(stateSerializer).selectAllTags().size());
     }
 
     // ─── Checkpoint history ──────────────────────────────────────────────────────
 
     @Test
     void testHistoryIsOrderedBySeq() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
+        final var saver = freshSaver(stateSerializers().toList().getFirst());
         // no checkpoint id in the config: every put is an insert
         final var config = thread("thread-order");
 
@@ -331,14 +343,14 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
         }
 
         // inserted within the same milliseconds: the order comes from seq, not savedAt
-        final var loaded = reuseSaver(StateSerializerEnum.JSON.stateSerializer)
+        final var loaded = reuseSaver(stateSerializers().toList().getFirst())
                 .list(thread("thread-order")).stream().map(Checkpoint::id).toList();
         assertEquals(inserted, loaded);
     }
 
     @Test
     void testUpdateKeepsPosition() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
+        final var saver = freshSaver(stateSerializers().toList().getFirst());
         // no checkpoint id in the config: every put is an insert
         final var config = thread("thread-update");
 
@@ -364,7 +376,7 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
         // a checkpoint id in the config: this put is an update
         saver.put(RunnableConfig.builder(config).checkPointId(middle).build(), replacement);
 
-        final var loaded = List.copyOf(reuseSaver(StateSerializerEnum.JSON.stateSerializer).list(thread("thread-update")));
+        final var loaded = List.copyOf(reuseSaver(stateSerializers().toList().getFirst()).list(thread("thread-update")));
         assertEquals(ids, loaded.stream().map(Checkpoint::id).toList());
         assertEquals(99, loaded.get(1).state().get("step"));
     }
@@ -372,12 +384,12 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
     // ─── Interruption ────────────────────────────────────────────────────────────
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testInterruptionIsRecordedAndClearedOnResume(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
-        final var dashboard = dashboard(param.stateSerializer);
+    @MethodSource("stateSerializers")
+    void testInterruptionIsRecordedAndClearedOnResume(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
+        final var dashboard = dashboard(stateSerializer);
         final var config = thread("thread-hitl");
-        final var workflow = twoNodeGraph(param).compile(CompileConfig.builder()
+        final var workflow = twoNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .interruptBefore("agent_2")
                 .build());
@@ -405,15 +417,15 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
     // ─── Dashboard ───────────────────────────────────────────────────────────────
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testDashboardListsThreadsAndTags(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
-        final var dashboard = dashboard(param.stateSerializer);
+    @MethodSource("stateSerializers")
+    void testDashboardListsThreadsAndTags(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
+        final var dashboard = dashboard(stateSerializer);
 
-        final var released = singleNodeGraph(param).compile(CompileConfig.builder()
+        final var released = singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .build());
-        final var kept = singleNodeGraph(param).compile(CompileConfig.builder()
+        final var kept = singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .releaseThread(false)
                 .build());
@@ -445,8 +457,9 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testDashboardIsReadOnly() {
-        freshSaver(StateSerializerEnum.JSON.stateSerializer);
-        final var dashboard = dashboard(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        freshSaver(stateSerializer);
+        final var dashboard = dashboard(stateSerializer);
         final var config = thread("thread-readonly");
         final var checkpoint = Checkpoint.builder()
                 .state(Map.of("step", 1))
@@ -480,7 +493,8 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testThreadGsiSortKeyIsSetOnceAndKept() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        final var saver = freshSaver(stateSerializer);
         final var config = thread("thread-gsi-stable");
 
         saver.put(config, checkpoint(1));
@@ -503,8 +517,9 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testDashboardThreadsNewestFirst() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
-        final var dashboard = dashboard(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        final var saver = freshSaver(stateSerializer);
+        final var dashboard = dashboard(stateSerializer);
 
         // created in this order; within the same millisecond the name breaks the tie the same way
         for (var name : List.of("live-a", "live-b", "live-c")) {
@@ -518,8 +533,9 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testTagGsiSortKeyAndOrderOfOneThread() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
-        final var dashboard = dashboard(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        final var saver = freshSaver(stateSerializer);
+        final var dashboard = dashboard(stateSerializer);
         final var config = thread("thread-many-tags");
 
         for (int run = 1; run <= 3; run++) {
@@ -543,7 +559,8 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testGsiRangeQueryOnReleaseTime() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        final var saver = freshSaver(stateSerializer);
 
         saver.put(thread("released-early"), checkpoint(1));
         saver.release(thread("released-early"));
@@ -585,14 +602,16 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
         return List.of(first.id(), second.id());
     }
 
-    static Object decodedStep(Map<String, AttributeValue> chunk) throws Exception {
+    private Object decodedStep(Map<String, AttributeValue> chunk) throws Exception {
+        final var stateSerializer = stateSerializers().toList().getFirst();
         final var json = new String(chunk.get("payload").b().asByteArray(), StandardCharsets.UTF_8);
-        return StateSerializerEnum.JSON.stateSerializer.readDataFromString(json).data().get("step");
+        return stateSerializer.readDataFromString(json).data().get("step");
     }
 
     @Test
     void testStoredItemsOfLiveThread() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        final var saver = freshSaver(stateSerializer);
         final var ids = liveThreadWithTwoCheckpoints(saver, "thread-items");
 
         // 1 ACTIVE + 2 checkpoint metadata + 2 chunks, nothing else
@@ -620,7 +639,7 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
             assertEquals(checkpointId, meta.get("checkpointId").s());
             assertEquals("node_" + (i + 1), meta.get("nodeId").s());
             assertEquals("next", meta.get("nextNodeId").s());
-            assertEquals(StateSerializerEnum.JSON.stateSerializer.contentType(), meta.get("contentType").s());
+            assertEquals(stateSerializer.contentType(), meta.get("contentType").s());
             assertEquals(String.valueOf(i + 1), meta.get("seq").n(), "seq follows insertion order");
             assertTrue(Long.parseLong(meta.get("savedAt").n()) > 0);
             assertEquals("DYNAMODB", meta.get("ref_loc").s());
@@ -638,7 +657,8 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testStoredItemsAfterRelease() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        final var saver = freshSaver(stateSerializer);
         final var ids = liveThreadWithTwoCheckpoints(saver, "thread-archived");
 
         final var active = getItem(saver, "THREAD_thread-archived", "ACTIVE");
@@ -687,9 +707,10 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testInterruptionFlagsResetOnNextCheckpoint() throws Exception {
-        final var saver = freshSaver(StateSerializerEnum.JSON.stateSerializer);
+        final var stateSerializer = stateSerializers().toList().getFirst();
+        final var saver = freshSaver(stateSerializer);
         final var config = thread("thread-flags");
-        twoNodeGraph(StateSerializerEnum.JSON).compile(CompileConfig.builder()
+        twoNodeGraph(stateSerializer).compile(CompileConfig.builder()
                         .checkpointSaver(saver)
                         .interruptBefore("agent_2")
                         .build())
@@ -710,11 +731,12 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
 
     @Test
     void testTtlOnEveryItem() throws Exception {
+        final var stateSerializer = stateSerializers().toList().getFirst();
         final long ttlSeconds = 3600;
         final var saver = DynamoDBSaverV2.builder()
                 .tableName(TABLE_NAME)
                 .dynamoDbClient(client())
-                .stateSerializer(StateSerializerEnum.JSON.stateSerializer)
+                .stateSerializer(stateSerializer)
                 .ttlSeconds(ttlSeconds)
                 .dropTableFirst(true)
                 .build();
@@ -746,15 +768,15 @@ public class DynamoDBSaverV2Test extends AbstractCheckpointSaverTest {
     // ─── Delete ──────────────────────────────────────────────────────────────────
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testDeleteThreadRemovesEveryExecution(StateSerializerEnum param) throws Exception {
-        final var saver = freshSaver(param.stateSerializer);
+    @MethodSource("stateSerializers")
+    void testDeleteThreadRemovesEveryExecution(StateSerializer<State> stateSerializer) throws Exception {
+        final var saver = freshSaver(stateSerializer);
         final var config = thread("thread-delete");
 
-        final var released = singleNodeGraph(param).compile(CompileConfig.builder()
+        final var released = singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .build());
-        final var kept = singleNodeGraph(param).compile(CompileConfig.builder()
+        final var kept = singleNodeGraph(stateSerializer).compile(CompileConfig.builder()
                 .checkpointSaver(saver)
                 .releaseThread(false)
                 .build());
