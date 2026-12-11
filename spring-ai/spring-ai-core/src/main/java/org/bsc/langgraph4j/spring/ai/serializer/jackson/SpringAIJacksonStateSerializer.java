@@ -1,12 +1,12 @@
 package org.bsc.langgraph4j.spring.ai.serializer.jackson;
 
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
-import org.bsc.langgraph4j.serializer.plain_text.jackson.TypeMapper;
+import org.bsc.langgraph4j.serializer.jackson3.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.jackson3.TypeMapper;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.AgentStateFactory;
 import org.springframework.ai.chat.messages.*;
 import org.springframework.ai.content.Media;
+import tools.jackson.databind.module.SimpleModule;
 
 public class SpringAIJacksonStateSerializer<State extends AgentState>  extends JacksonStateSerializer<State> {
 
@@ -75,6 +75,6 @@ public class SpringAIJacksonStateSerializer<State extends AgentState>  extends J
         module.addSerializer( Media.class, new MediaHandler.Serializer() );
         module.addDeserializer( Media.class, new MediaHandler.Deserializer() );
 
-        objectMapper.registerModule( module );
+        addModule( module );
     }
 }

@@ -1,19 +1,15 @@
 package org.bsc.langgraph4j.spring.ai.serializer.jackson;
 
-import com.fasterxml.jackson.core.JacksonException;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
-import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ser.std.StdSerializer;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,11 +35,11 @@ public interface ToolResponseMessageHandler {
         }
 
         @Override
-        public void serialize(ToolResponseMessage msg, JsonGenerator gen, SerializerProvider provider) throws IOException {
+        public void serialize(ToolResponseMessage msg, JsonGenerator gen, SerializationContext ctx) {
             gen.writeStartObject();
 
-            gen.writeStringField("@type", msg.getMessageType().name());
-            gen.writeObjectField( Field.RESPONSES.name, msg.getResponses() );
+            gen.writeStringProperty("@type", msg.getMessageType().name());
+            gen.writePOJOProperty( Field.RESPONSES.name, msg.getResponses() );
 
             serializeMetadata( gen, msg.getMetadata() );
 
@@ -59,12 +55,11 @@ public interface ToolResponseMessageHandler {
         }
 
         @Override
-        public ToolResponseMessage deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException, JacksonException {
-            var mapper = (ObjectMapper) jsonParser.getCodec();
-            ObjectNode node = mapper.readTree(jsonParser);
+        public ToolResponseMessage deserialize(JsonParser jsonParser, DeserializationContext ctx) {
+            ObjectNode node = jsonParser.objectReadContext().readTree(jsonParser);
 
             var responsesNode = node.findValue( Field.RESPONSES.name);
-            var metadata = deserializeMetadata( mapper, node );
+            var metadata = deserializeMetadata( ctx, node );
 
             if( responsesNode.isNull() || responsesNode.isEmpty() ) {
                 return ToolResponseMessage.builder()
@@ -75,7 +70,7 @@ public interface ToolResponseMessageHandler {
 
             var responses = new ArrayList<ToolResponseMessage.ToolResponse>( responsesNode.size() );
             for( var responseNode : responsesNode ) {
-                responses.add( mapper.treeToValue( responseNode, ToolResponseMessage.ToolResponse.class ) );
+                responses.add( ctx.readTreeAsValue( responseNode, ToolResponseMessage.ToolResponse.class ) );
             }
 
             return ToolResponseMessage.builder()
@@ -91,12 +86,12 @@ public interface ToolResponseMessageHandler {
         }
 
         @Override
-        public void serialize(ToolResponseMessage.ToolResponse toolResponse, JsonGenerator gen, SerializerProvider provider) throws IOException {
+        public void serialize(ToolResponseMessage.ToolResponse toolResponse, JsonGenerator gen, SerializationContext ctx)  {
             gen.writeStartObject();
-            gen.writeStringField("@type", ToolResponseMessage.ToolResponse.class.getName());
-            gen.writeStringField("id", toolResponse.id());
-            gen.writeStringField("name", toolResponse.name());
-            gen.writeStringField("responseData", toolResponse.responseData());
+            gen.writeStringProperty("@type", ToolResponseMessage.ToolResponse.class.getName());
+            gen.writeStringProperty("id", toolResponse.id());
+            gen.writeStringProperty("name", toolResponse.name());
+            gen.writeStringProperty("responseData", toolResponse.responseData());
             gen.writeEndObject();
         }
 
@@ -108,14 +103,13 @@ public interface ToolResponseMessageHandler {
         }
 
         @Override
-        public ToolResponseMessage.ToolResponse deserialize(JsonParser jsonParser, DeserializationContext ctx) throws IOException {
-            var mapper = (ObjectMapper) jsonParser.getCodec();
-            JsonNode node = mapper.readTree(jsonParser);
+        public ToolResponseMessage.ToolResponse deserialize(JsonParser jsonParser, DeserializationContext ctx)  {
+            JsonNode node = jsonParser.objectReadContext().readTree(jsonParser);
 
             return new ToolResponseMessage.ToolResponse(
-                    node.get("id").asText(),
-                    node.get("name").asText(),
-                    node.get("responseData").asText()
+                    node.get("id").asString(),
+                    node.get("name").asString(),
+                    node.get("responseData").asString()
             );
         }
 
