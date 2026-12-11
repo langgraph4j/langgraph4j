@@ -82,7 +82,7 @@ Make sure you are using Java 21 or later.
 **2.0 Prerelease Version:**
 ```xml
 <properties>
-    <langgraph4j.version>2.0.0-beta2</langgraph4j.version> <!-- Check for the actual latest version -->
+    <langgraph4j.version>2.0.0-beta3</langgraph4j.version> <!-- Check for the actual latest version -->
 </properties>
 
 <!-- Optional: Add the Bill of Materials (BOM) to manage langgraph4j module versions -->
@@ -114,7 +114,7 @@ You can also specify the prerelease version directly without importing the BOM.
 <dependency>
     <groupId>org.bsc.langgraph4j</groupId>
     <artifactId>langgraph4j-core</artifactId>
-    <version>2.0-SNAPSHOT</version>
+    <version>2.0.0-beta3</version>
 </dependency>
 ```
 For development snapshot versions, configure your `settings.xml` or `pom.xml` to include the Sonatype OSS snapshots repository:
