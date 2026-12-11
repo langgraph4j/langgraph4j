@@ -4,13 +4,101 @@
 
 <!-- "name: Unreleased" is a release tag -->
 
-## [Unreleased](https://github.com/bsorrentino/langgraph4j/releases/tag/Unreleased) ()
+## [Unreleased](https://github.com/bsorrentino/langgraph4j/releases/tag/Unreleased) (2026-12-11)
 
 
 
 
 
 
+
+
+
+
+
+<!-- "name: v2.0.0-beta3" is a release tag -->
+
+## [v2.0.0-beta3](https://github.com/bsorrentino/langgraph4j/releases/tag/v2.0.0-beta3) (2026-12-11)
+
+
+### Bug Fixes
+
+ -  merge pr #538 ([89a31151c7b5901](https://github.com/bsorrentino/langgraph4j/commit/89a31151c7b590139d2568f360a1fc3e560cbc31))
+
+ -  **core**  avoid re-applying state channels in EdgeHooks.BeforeCalls ([36bb892ba97066c](https://github.com/bsorrentino/langgraph4j/commit/36bb892ba97066c4978c79f976a914c98a04fe9f))
+
+
+### Refactor
+
+ -  **spring-ai**  use new langngraph jackson3 serialization infra ([32a75b7e21d13cf](https://github.com/bsorrentino/langgraph4j/commit/32a75b7e21d13cf5ce1875ff0d51918a66a760ef))
+    > work on #502
+
+
+### Test 
+
+ -  update tests to use langgraph4j-jackson2 dependency ([b6cadd60ccba537](https://github.com/bsorrentino/langgraph4j/commit/b6cadd60ccba537a96949e98271d0767e25bd0d7))
+    > work on #502
+
+
+### Documentation
+
+ -  add Jackson 2 and Jackson 3 README ([ca707685f57c494](https://github.com/bsorrentino/langgraph4j/commit/ca707685f57c49464caa31a30a26ed5711b83abf))
+     > work on #502
+
+ -  update CI/CD orchestration notebook with execution outputs and metadata adjustments ([f16af47ade35275](https://github.com/bsorrentino/langgraph4j/commit/f16af47ade35275a8bef8a1e5202ce262df95c63))
+
+ -  add tested CI/CD orchestration how-to ([01d3900e7a2c351](https://github.com/bsorrentino/langgraph4j/commit/01d3900e7a2c3513fd0c489a1149d4a63d0c9d66))
+
+ -  update changelog ([12007ef02b421a2](https://github.com/bsorrentino/langgraph4j/commit/12007ef02b421a26f9135c194b81da083ef1b8b3))
+
+ -  update changelog ([77f611bb1800d5c](https://github.com/bsorrentino/langgraph4j/commit/77f611bb1800d5c731e53901431ed3b99911ed62))
+
+
+### ALM 
+
+ -  bump to next version 2.0.0-beta3 ([bc524e7a5fdaf8b](https://github.com/bsorrentino/langgraph4j/commit/bc524e7a5fdaf8b49694e47f1d7b9ccefc27d95a))
+   
+ -  bump to next dev version 1.9-SNAPSHOT ([4fed28517f4d5b9](https://github.com/bsorrentino/langgraph4j/commit/4fed28517f4d5b90b9858b7510ae89ea576ecf5b))
+   
+ -  bump to next dev version 2.0-SNAPSHOT ([e2835ebf12c6527](https://github.com/bsorrentino/langgraph4j/commit/e2835ebf12c6527f25b278c7f1b33eca3998a135))
+   
+
+
+
+
+
+<!-- "name: v1.9.13" is a release tag -->
+
+## [v1.9.13](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.13) (2026-12-09)
+
+
+### Bug Fixes
+
+ -  **core**  parse YAML folded blocks and block indicators in skill front matter ([f8ce410167c0fa4](https://github.com/bsorrentino/langgraph4j/commit/f8ce410167c0fa40c3d09dfc138650c7802861ec))
+
+ -  **core**  keep removal and reset markers beside a generator in a parallel branch ([5111de8a3cde79b](https://github.com/bsorrentino/langgraph4j/commit/5111de8a3cde79b7cecbaa24d811d33b0e65fbf3))
+     > Refs #531
+
+
+
+
+### Documentation
+
+ -  repair hooks and checkpoint references ([81ccae27c1fae53](https://github.com/bsorrentino/langgraph4j/commit/81ccae27c1fae5385e0a66d1b3e308f401c96c41))
+
+ -  use the published Maven snapshot in setup examples ([ac217c9740a14b3](https://github.com/bsorrentino/langgraph4j/commit/ac217c9740a14b3c52ae41b2b9c6b1e588c2d442))
+
+ -  update project description and links in index and README ([73fec1f0dd4b6df](https://github.com/bsorrentino/langgraph4j/commit/73fec1f0dd4b6df06167461a230e9fa31d0b2de0))
+
+ -  update changelog ([4911730d2a64882](https://github.com/bsorrentino/langgraph4j/commit/4911730d2a64882d2295dfca9ae5456bd76ea2de))
+
+
+### ALM 
+
+ -  bump to next version 1.9.13 ([0ed61f46081461b](https://github.com/bsorrentino/langgraph4j/commit/0ed61f46081461b0e38d1b0b7528c8da6d4b1e74))
+   
+ -  bump to next dev version 1.9-SNAPSHOT ([91f85c8e54fed84](https://github.com/bsorrentino/langgraph4j/commit/91f85c8e54fed8413abad99bc8c0dfc3fb3329cd))
+   
 
 
 
@@ -41,6 +129,44 @@
  -  **Command**  enhance withMergedUpdate to avoid fails when the key is already set and add tests ([292deab7b57a124](https://github.com/bsorrentino/langgraph4j/commit/292deab7b57a12483ffd372f0df4f4d63c0ca05f))
      > merge PR #528
 
+
+
+### Test 
+
+ -  **spring-ai-agent**  test skill loading ([691ad449c3322c3](https://github.com/bsorrentino/langgraph4j/commit/691ad449c3322c36874f41cd499deef16a55ea70))
+   
+ -  **spring-ai-agent**  implement ALM Agent with chat model integration and skill tools ([2fa3a85fd751dad](https://github.com/bsorrentino/langgraph4j/commit/2fa3a85fd751dad66c1a42b427b17bb6abdec1ac))
+   
+ -  **Issue522Repro**  update langgraph4j dependency to 2.0-SNAPSHOT ([f5f6ab75f56ce77](https://github.com/bsorrentino/langgraph4j/commit/f5f6ab75f56ce77820ed0ea0657d4c035d8cb680))
+   
+
+### Documentation
+
+ -  **builder/index**  update Docker image and generator version to 2.0.0-beta1 ([4945b8ea2447441](https://github.com/bsorrentino/langgraph4j/commit/4945b8ea244744112850cdc9566cf1437e29a6e6))
+
+ -  update changelog ([271a61e36d44cf5](https://github.com/bsorrentino/langgraph4j/commit/271a61e36d44cf543e60082c665aadd8cd40da24))
+
+
+### ALM 
+
+ -  bump to next version 2.0.0-beta2 ([c4b78e9f0bcd299](https://github.com/bsorrentino/langgraph4j/commit/c4b78e9f0bcd2990ab9b3c96e47ac8e4c736c66b))
+   
+ -  **pom**  update spring-ai-agent-utils version 0.14.0 ([e903f489deedaa6](https://github.com/bsorrentino/langgraph4j/commit/e903f489deedaa6dbf15a98926bbe2cd7d0ab947))
+   
+ -  bump to next dev version 2.0-SNAPSHOT ([62a6db0b33bf72e](https://github.com/bsorrentino/langgraph4j/commit/62a6db0b33bf72ed98cf36e69a649ee281b2285e))
+   
+
+
+
+
+
+<!-- "name: v1.9.12" is a release tag -->
+
+## [v1.9.12](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.12) (2026-12-04)
+
+
+### Bug Fixes
+
  -  **core**  don't store a removal identifier when the appender list is absent ([b03ca7171204106](https://github.com/bsorrentino/langgraph4j/commit/b03ca71712041062bd895e16f00c1daa88cc35ff))
      > A RemoveByHash or RemoveEquals sent to an appender channel that holds no
      > list yet (for example right after the key was removed with
@@ -53,46 +179,58 @@
  -  **core**  keep removal and reset markers beside a generator in a node's result ([ae0041d4c3f66d8](https://github.com/bsorrentino/langgraph4j/commit/ae0041d4c3f66d81d6642aa681aab8e52c76b76b))
      > Fixes #531
 
+ -  **core**  keep null values beside a generator in a parallel branch ([6b4032ac859f352](https://github.com/bsorrentino/langgraph4j/commit/6b4032ac859f352bae3b6c50ed4bb4778cbc1661))
+     > Fixes #529
+
+ -  **core**  Command.withMergedUpdate() fails when the key is already set ([a3b3e1686b31ce4](https://github.com/bsorrentino/langgraph4j/commit/a3b3e1686b31ce417438237b7cc0e5e0a09f3c09))
+
+ -  **core**  finish graphs when a resumed edge routes to END ([92bf1fccbfc9ed6](https://github.com/bsorrentino/langgraph4j/commit/92bf1fccbfc9ed63b6973190167a4e107df370df))
+
+ -  **core**  snapshot compile options when building ([4551c39fb5ba141](https://github.com/bsorrentino/langgraph4j/commit/4551c39fb5ba141e39782d84d7cd4302e3dad9cc))
+
+ -  **core**  require a standalone skill front matter opener ([7873623b2f34de6](https://github.com/bsorrentino/langgraph4j/commit/7873623b2f34de6fa81ce3a7b2e0f66fc6047d1d))
 
 
-### Test
 
- -  **spring-ai-agent**  test skill loading ([691ad449c3322c3](https://github.com/bsorrentino/langgraph4j/commit/691ad449c3322c36874f41cd499deef16a55ea70))
+### Test 
 
- -  **spring-ai-agent**  implement ALM Agent with chat model integration and skill tools ([2fa3a85fd751dad](https://github.com/bsorrentino/langgraph4j/commit/2fa3a85fd751dad66c1a42b427b17bb6abdec1ac))
-
- -  **Issue522Repro**  update langgraph4j dependency to 2.0-SNAPSHOT ([f5f6ab75f56ce77](https://github.com/bsorrentino/langgraph4j/commit/f5f6ab75f56ce77820ed0ea0657d4c035d8cb680))
-
+ -  **spring-ai-agent**  add JbALMAgent class to verify skill / filesystem / shell tools ([2b073b05b74505b](https://github.com/bsorrentino/langgraph4j/commit/2b073b05b74505baf29b13a01292c2542cd30d46))
+   
+ -  **spring-ai-agent**  add unit tests for skill installation and resource loading ([3f69abaecd86366](https://github.com/bsorrentino/langgraph4j/commit/3f69abaecd86366ce9feed1cfe514fd2ad6e856b))
+   
+ -  **spring-ai-agent**  add SkillInstaller class for resource installation ([51f3483c335854f](https://github.com/bsorrentino/langgraph4j/commit/51f3483c335854f942a7d92c7e62619da1ca9e15))
+   
 
 ### Documentation
 
- -  **builder/index**  update Docker image and generator version to 2.0.0-beta1 ([4945b8ea2447441](https://github.com/bsorrentino/langgraph4j/commit/4945b8ea244744112850cdc9566cf1437e29a6e6))
-
  -  update changelog ([259a365f091cd7f](https://github.com/bsorrentino/langgraph4j/commit/259a365f091cd7f6eff067a7c2874f08fc89aa57))
 
- -  update changelog ([271a61e36d44cf5](https://github.com/bsorrentino/langgraph4j/commit/271a61e36d44cf543e60082c665aadd8cd40da24))
+
+### ALM 
+
+ -  bump to next version 1.9.12 ([6ae26f1430c34a5](https://github.com/bsorrentino/langgraph4j/commit/6ae26f1430c34a5c641197e1c26079beacb4c96b))
+   
+ -  **spring-ai-agent**  update spring-ai-agent-utils-bom version to 0.14.0 and add spring-ai-agent-utils as a test dependency ([03ac2a2a524e074](https://github.com/bsorrentino/langgraph4j/commit/03ac2a2a524e074af708d711b9bc768d7488b46d))
+   
+ -  bump to next dev version 1.9-SNAPSHOT ([c4edd3edfb4d0e0](https://github.com/bsorrentino/langgraph4j/commit/c4edd3edfb4d0e0841fa18651d3b0aebc49cc8aa))
+   
 
 
-### ALM
 
- -  bump to next version 2.0.0-beta2 ([c4b78e9f0bcd299](https://github.com/bsorrentino/langgraph4j/commit/c4b78e9f0bcd2990ab9b3c96e47ac8e4c736c66b))
 
- -  **pom**  update spring-ai-agent-utils version 0.14.0 ([e903f489deedaa6](https://github.com/bsorrentino/langgraph4j/commit/e903f489deedaa6dbf15a98926bbe2cd7d0ab947))
 
- -  bump to next dev version 2.0-SNAPSHOT ([62a6db0b33bf72e](https://github.com/bsorrentino/langgraph4j/commit/62a6db0b33bf72ed98cf36e69a649ee281b2285e))
+<!-- "name: v1.9.11" is a release tag -->
 
-<!-- "name: v2.0.0-beta1" is a release tag -->
-
-## [v2.0.0-beta1](https://github.com/bsorrentino/langgraph4j/releases/tag/v2.0.0-beta1) (2026-11-27)
+## [v1.9.11](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.11) (2026-11-29)
 
 ### Features
 
  *  **studio/jetty**  add CORS support and default servlet configuration ([a6777c589549e5c](https://github.com/bsorrentino/langgraph4j/commit/a6777c589549e5c93b8a639f81896c16a1a7551a))
-
+   
  *  **studio/jetty**  add CORS support and default servlet configuration ([32d9801e270b703](https://github.com/bsorrentino/langgraph4j/commit/32d9801e270b703e89cda5be47cca273e7d34227))
-
+   
  *  **ActionCatalog**  add edgeAction method for retrieving edge actions by ID ([c1ae2d2c5b0cd86](https://github.com/bsorrentino/langgraph4j/commit/c1ae2d2c5b0cd865f169fe1baf9031fadd36d734))
-
+   
 
 ### Bug Fixes
 
@@ -102,16 +240,20 @@
 
 
 
-### Test
+### Test 
+
+ -  add self-contained reproduction for langgraph4j issue 522 ([e1bdcd110428c8c](https://github.com/bsorrentino/langgraph4j/commit/e1bdcd110428c8cb35d64c82adc27d48d8114059))
+    > work on #522
 
  -  **spring-ai-agent**  verify with new spring ai 2.1.0 version ([edbac79145eb23b](https://github.com/bsorrentino/langgraph4j/commit/edbac79145eb23b22c1418987929c279b2963cf7))
-
+   
  -  **studio/jetty**  verify the cors built-in support ([84a968d3887126b](https://github.com/bsorrentino/langgraph4j/commit/84a968d3887126b1cb4fc4bcf81a678ab21e010c))
-
+   
 
 ### Documentation
 
- -  update release references to 2.0.0-beta1 ([b5216ab2425ce93](https://github.com/bsorrentino/langgraph4j/commit/b5216ab2425ce93b55979c2a1bfd22cd7f62d873))
+ -  **RunnableExecutor**  clarify default executor behavior in RunnableConfig ([c4866147d6e8c08](https://github.com/bsorrentino/langgraph4j/commit/c4866147d6e8c0837ea4f9b66142d403956770ef))
+     > merge PR #524
 
  -  add LangGraph4j Fundamentals image ([c3c6d359bcb624d](https://github.com/bsorrentino/langgraph4j/commit/c3c6d359bcb624d91f892f38c5108f3efd80602f))
 
@@ -122,35 +264,57 @@
  -  update changelog ([cb408a1ad6961db](https://github.com/bsorrentino/langgraph4j/commit/cb408a1ad6961dbe8d4fd0803ad9f317f413d6e6))
 
 
-### ALM
+### ALM 
+
+ -  bump to next version 1.9.11 ([983f722b52a3974](https://github.com/bsorrentino/langgraph4j/commit/983f722b52a3974e0e5f4252526c4d1755f65999))
+   
+ -  update async-generator version to 5.2.1 ([6e4e842e4d38faa](https://github.com/bsorrentino/langgraph4j/commit/6e4e842e4d38faa6d3ec5247433f324c683af0ce))
+   
+ -  update langchain4j version to 1.24.0 and beta to 1.24.0-beta34 ([af37f049e10ae70](https://github.com/bsorrentino/langgraph4j/commit/af37f049e10ae707d87b290125654c23bdd37e31))
+   
+ -  update spring-ai version to 2.1.0 ([cf0d07b3132f20e](https://github.com/bsorrentino/langgraph4j/commit/cf0d07b3132f20e86cf037108eac99ceaa6033d4))
+   
+ -  **studio/jetty**  update Jetty version to 12.1.15 ([89bd1ca61a8020a](https://github.com/bsorrentino/langgraph4j/commit/89bd1ca61a8020a75f300fcd8af284cb87447b6b))
+   
+ -  bump to next dev version 1.9-SNAPSHOT ([54a8a2a4076b9df](https://github.com/bsorrentino/langgraph4j/commit/54a8a2a4076b9dfeb9af4108292f37fd4f41f738))
+   
+
+
+
+
+
+<!-- "name: v2.0.0-beta1" is a release tag -->
+
+## [v2.0.0-beta1](https://github.com/bsorrentino/langgraph4j/releases/tag/v2.0.0-beta1) (2026-11-27)
+
+
+
+
+
+### Documentation
+
+ -  update release references to 2.0.0-beta1 ([b5216ab2425ce93](https://github.com/bsorrentino/langgraph4j/commit/b5216ab2425ce93b55979c2a1bfd22cd7f62d873))
+
+
+### ALM 
 
  -  bump to next version 2.0.0-beta1 ([b964ef73b450777](https://github.com/bsorrentino/langgraph4j/commit/b964ef73b45077798510ca19d50eebd59e6fc6c3))
-
+   
  -  update async.generator version to 6.0.0 ([73d4459ae54c756](https://github.com/bsorrentino/langgraph4j/commit/73d4459ae54c756e9417d98b69eb0ac7e983683e))
-
+   
  -  merge from develop ([c6009eca3a362ef](https://github.com/bsorrentino/langgraph4j/commit/c6009eca3a362efe3f8826fc91f4409eea3a7a0e))
-
- -  update async-generator version to 5.2.1 ([6e4e842e4d38faa](https://github.com/bsorrentino/langgraph4j/commit/6e4e842e4d38faa6d3ec5247433f324c683af0ce))
-
- -  update langchain4j version to 1.24.0 and beta to 1.24.0-beta34 ([af37f049e10ae70](https://github.com/bsorrentino/langgraph4j/commit/af37f049e10ae707d87b290125654c23bdd37e31))
-
+   
  -  enable preview features for Java 21 ([fb3d8e4f3671335](https://github.com/bsorrentino/langgraph4j/commit/fb3d8e4f3671335a6a0e30e899058cb39f41c634))
-
- -  update spring-ai version to 2.1.0 ([cf0d07b3132f20e](https://github.com/bsorrentino/langgraph4j/commit/cf0d07b3132f20e86cf037108eac99ceaa6033d4))
-
- -  **studio/jetty**  update Jetty version to 12.1.15 ([89bd1ca61a8020a](https://github.com/bsorrentino/langgraph4j/commit/89bd1ca61a8020a75f300fcd8af284cb87447b6b))
-
- -  bump to next dev version 1.9-SNAPSHOT ([54a8a2a4076b9df](https://github.com/bsorrentino/langgraph4j/commit/54a8a2a4076b9dfeb9af4108292f37fd4f41f738))
-
+   
  -  update async.generator version to 6.0-SNAPSHOT ([c230a9eae2890b9](https://github.com/bsorrentino/langgraph4j/commit/c230a9eae2890b99bc4f5003f2fda66ea66a2cdd))
-
+   
  -  update Maven compiler and plugin versions to 21 and 3.2.8 ([f9fe4376665c6e0](https://github.com/bsorrentino/langgraph4j/commit/f9fe4376665c6e0ea949d936c2848f61c9962a70))
-
+   
 
 ### Continuous Integration
 
  -  update Java version to 21 in deployment configurations ([d0f7721dd00cc6d](https://github.com/bsorrentino/langgraph4j/commit/d0f7721dd00cc6d0612c1225ce59d3254087ef03))
-
+   
 
 
 
@@ -162,53 +326,53 @@
 ### Features
 
  *  **ActionCatalogRepository**  add support for AsyncGenerator return type ([7e1f475798cd6fe](https://github.com/bsorrentino/langgraph4j/commit/7e1f475798cd6fe0a8e14e743572faef33993b54))
-
+   
  *  **Issue260Test**  add  output mapping to propagate output to the parent ([788611144b9691e](https://github.com/bsorrentino/langgraph4j/commit/788611144b9691e83e2e1fc6b4466c3174976004))
      > work on #306
-
+   
  *  **AgentState**  add markKeysForRemoval() utility method ([1857ce1e6660c47](https://github.com/bsorrentino/langgraph4j/commit/1857ce1e6660c4723469f3536a6aa6bbc9739585))
-
+   
  *  **CompiledGraph**  refactor state update logic after subgraph execution. ([e19210a5f256533](https://github.com/bsorrentino/langgraph4j/commit/e19210a5f2565338fd11cfeddc4332faf019fccf))
      > BREAKING CHANGE: the MARK_FOR_REMOVAL is not auto propagated anymore to the parent but just in case it is need to use Output Mapper
      > work on #306
-
+   
  *  **DynamoDBSaverV2**  archive on release with versioned tags and read-only dashboard (#514) ([adebe73ec56aa31](https://github.com/bsorrentino/langgraph4j/commit/adebe73ec56aa3158e1afa74788242fcab45cabc))
-
+   
  *  **ActionCatalog**  add doNothing action for no operation ([b9059cb81357232](https://github.com/bsorrentino/langgraph4j/commit/b9059cb813572328e060b148b6d8e8996e7adf7e))
-
+   
  *  **CompiledGraph**  apply state graph input/output mappers during graph execution ([4f6a47e887a5fb3](https://github.com/bsorrentino/langgraph4j/commit/4f6a47e887a5fb35dc4bae88878cd8533b291245))
      > Introduce mapInput and mapOutput helpers:
      > - Map the input state before cloning it and starting a run.
      > - Map the output state when execution ends, and in the final GraphResult.
      > - Add an addCheckpoint helper that saves a checkpoint when a CheckpointSaver is present.
      > work on #306
-
+   
  *  **StateGraph**  add input and output mapper functions ([e84bb55540fbf9c](https://github.com/bsorrentino/langgraph4j/commit/e84bb55540fbf9c2e8b712e0cee4521609ff171f))
      > #work on #306
-
+   
  *  **Channels**  add bare method to create a channel without reducer or default value ([a206849dba0777d](https://github.com/bsorrentino/langgraph4j/commit/a206849dba0777d9055b4f94539798bd95c6bfdb))
      > work on #306
-
+   
  *  **Checkpoint**  add overloaded updateState methods to support AgentState.Schema ([5c29ce8bc2e2bcb](https://github.com/bsorrentino/langgraph4j/commit/5c29ce8bc2e2bcbaf4c99f96f8446e57e83d35e3))
      > work on #306
-
+   
  *  **CompiledGraph**  update state management to use schema for input and output processing ([349a41c6ba36257](https://github.com/bsorrentino/langgraph4j/commit/349a41c6ba362573dd9341c113f061389ef6dfec))
      > work on #306
-
+   
  *  **StateGraph**  refactor to use AgentState.Schema for input and output schemas ([a5e7cc455f05a7d](https://github.com/bsorrentino/langgraph4j/commit/a5e7cc455f05a7d2148cdcd1772abc857647d7aa))
      > work on #306
-
+   
  *  **AgentStateFactory**  enhance initialDataFromSchema and applyFromSchema methods for use new Schema interface ([19d08515bacc9a2](https://github.com/bsorrentino/langgraph4j/commit/19d08515bacc9a2daa841e77293598d505639478))
      > work on #306
-
+   
  *  **AgentState**  introduce Schema interface for structured state management and filtering ([3f0d3f4935dc3a0](https://github.com/bsorrentino/langgraph4j/commit/3f0d3f4935dc3a02319f4efcf74d00a857ff7983))
      > work on #306
-
+   
  *  **StateGraph**  add inputSchema and outputSchema methods for filter input/output state attributes ([e25f56dabac973b](https://github.com/bsorrentino/langgraph4j/commit/e25f56dabac973be1b40517284acc078d0a39be1))
      > - deprecate getStateSerializer() replaced by stateSerializer()
      > - deprecate getChannels() replaced by channels()
      > work on #306
-
+   
 
 ### Bug Fixes
 
@@ -223,7 +387,7 @@
 ### Refactor
 
  -  **SubCompiledGraphNodeAction**  implement the new SubGraphNodeAction interface and remove redundant methods ([bb9f6a9b83c5183](https://github.com/bsorrentino/langgraph4j/commit/bb9f6a9b83c51835ae009d53ea7bc9cad415bf0c))
-
+   
  -  **AgentState**  rename schema methods for clarity and add select method for channel filtering ([7ecdfe900140eb0](https://github.com/bsorrentino/langgraph4j/commit/7ecdfe900140eb028edc968872f906551b06492f))
     > work on #306
 
@@ -231,7 +395,7 @@
     > work on #306
 
  -  **BaseCheckpointSaver**  implement custom toString method for improved logging ([2c676244bd32713](https://github.com/bsorrentino/langgraph4j/commit/2c676244bd32713403402996fc9cdfb627aa1144))
-
+   
  -  **GraphResult**  update outputSchema type to AgentState.Schema for consistency ([2a8d7a3e93890d4](https://github.com/bsorrentino/langgraph4j/commit/2a8d7a3e93890d4f5fdbf58d433d33833112bd82))
     > work on #306
 
@@ -247,7 +411,7 @@
  > work on #436 #306
 
  -  **MessagesState**  deprecate MESSAGES_STATE constant in favor of MESSAGES ([6bc27b21fc9f07d](https://github.com/bsorrentino/langgraph4j/commit/6bc27b21fc9f07d1fa2fb22963913317636fa7df))
-
+   
  -  **StateFactory**  improve initialDataFromSchema() to handle default value = null ([6e511e62af8be66](https://github.com/bsorrentino/langgraph4j/commit/6e511e62af8be667ab614355744cb206803fb069))
     > work on #306
 
@@ -259,30 +423,30 @@
  > works on #306
 
 
-### Test
+### Test 
 
  -  **Issue260Test**  refactor test to use Action Catalog and invokeSync() method ([eeb1ed5e425d8bf](https://github.com/bsorrentino/langgraph4j/commit/eeb1ed5e425d8bfba4c49dffd26275a3f80da4dc))
-
+   
  -  **UpdateStateResumeTest**  update stream handling and fix resume data propagation ([e85f7fad88165ec](https://github.com/bsorrentino/langgraph4j/commit/e85f7fad88165ece3afb09ca17bd495c80640a0a))
-
+   
  -  **Issue306Test**  add  output mapping to propagate output to the parent ([636de8bdaf25167](https://github.com/bsorrentino/langgraph4j/commit/636de8bdaf2516706786fac038bcd5376c288bfc))
     > - refactor key removal logic to use markKeysForRemovalHook
  > work on #306
 
  -  **CompiledSubGraphTest**  fix the update output mapper to use List for messages ([76b870edac96f70](https://github.com/bsorrentino/langgraph4j/commit/76b870edac96f70dff024892ee5a72d2dae18233))
-
+   
  -  **LG4JTestUtil**  add schema method to State class for AgentState integration ([98c814527fd643c](https://github.com/bsorrentino/langgraph4j/commit/98c814527fd643c439e4e2655aac17e760189821))
-
+   
  -  **CompiledSubGraphTest**  add testWithOutputMapper for verify output mapping functionality on subgraph ([bf85234e52af098](https://github.com/bsorrentino/langgraph4j/commit/bf85234e52af0985ccfb68c04b6ac096459e6d6e))
     > work on #306
 
  -  **CompiledSubGraphTest**  replace enum with method source for interruption tests ([61b042645e7bd18](https://github.com/bsorrentino/langgraph4j/commit/61b042645e7bd18dd180623e3031a1cbc2a7e651))
-
+   
  -  verify input/output mappers ([2b5a05297addb76](https://github.com/bsorrentino/langgraph4j/commit/2b5a05297addb760b825044c13342866c0e56827))
     > worn on #306
 
  -  remove filter schema usage ([aeca007cbc8ef7d](https://github.com/bsorrentino/langgraph4j/commit/aeca007cbc8ef7d1ff610aee086b2d2280db0b96))
-
+   
  -  **Issue306Test**  add tests for input/output key filtering in state graph ([ce24d4a91553030](https://github.com/bsorrentino/langgraph4j/commit/ce24d4a91553030a88d65e2ef8d0237ecdb4fd3e))
     > work on #306
 
@@ -293,7 +457,7 @@
     > work on #306
 
  -  **CheckpointTest**  update test to use empty schema in updateState method ([8adc802c4e75025](https://github.com/bsorrentino/langgraph4j/commit/8adc802c4e750251aeebd5f31706e6d91dbd27ec))
-
+   
 
 ### Documentation
 
@@ -310,12 +474,12 @@
      > work on #436
 
 
-### ALM
+### ALM 
 
  -  bump to next version 1.9.10 ([2d200755df23d05](https://github.com/bsorrentino/langgraph4j/commit/2d200755df23d05c23ad45bee76376ec809a4ac4))
-
+   
  -  bump to next dev version 1.9-SNAPSHOT ([166233860d5957c](https://github.com/bsorrentino/langgraph4j/commit/166233860d5957c6b89b849d70cf6e2b6bb09d94))
-
+   
 
 
 
@@ -329,7 +493,7 @@
 
  *  add new module filesystem-saver. ([1163d67e699cd49](https://github.com/bsorrentino/langgraph4j/commit/1163d67e699cd4908ce0c5d622a795cc779a79a4))
      > - the module contains FileSystemSaverV2 that is compliant with the new CheckPointSaver strategy
-
+   
 
 ### Bug Fixes
 
@@ -339,21 +503,21 @@
 ### Refactor
 
  -  **FileSystemSaverV2**  make extension() method public ([694ddc4cacc21f7](https://github.com/bsorrentino/langgraph4j/commit/694ddc4cacc21f79b8cd70e8f4dbec451aac732c))
-
+   
  -  **FileSystemSaver**  move released checkpoints to a dedicated directory ([40869f6eb078fa4](https://github.com/bsorrentino/langgraph4j/commit/40869f6eb078fa4b52cb5f1b2b5f1a3724318e0b))
     > Store versioned checkpoint files under the released subdirectory and read release tags from there.
  > - Remove the static list helper, which searched the old archive location.
  > work on #513
 
 
-### Test
+### Test 
 
  -  **FileSystemSaverV2Test**  fix cleanup logic ([7ba88cf9457c654](https://github.com/bsorrentino/langgraph4j/commit/7ba88cf9457c654914af877d4354215d918c2197))
-
+   
  -  replace invoke() with invokeSync() calls ([35b4479e8897ad9](https://github.com/bsorrentino/langgraph4j/commit/35b4479e8897ad9f4d74a2b77a23c622024b6946))
-
+   
  -  **FileSystemSaverV2Test**  enhance with additional checkpoint scenarios ([3f4685684437f70](https://github.com/bsorrentino/langgraph4j/commit/3f4685684437f705c273a84e2c4250abc101700a))
-
+   
 
 ### Documentation
 
@@ -366,12 +530,12 @@
  -  update changelog ([c3a45fb11fcd1c5](https://github.com/bsorrentino/langgraph4j/commit/c3a45fb11fcd1c5d53fb656a8cf29f4d0034f11f))
 
 
-### ALM
+### ALM 
 
  -  bump to next version 1.9.9 ([c7762c2c2b88a5e](https://github.com/bsorrentino/langgraph4j/commit/c7762c2c2b88a5ec3c6998988950a9cd998b1c00))
-
+   
  -  bump to next dev version 1.9-SNAPSHOT ([44ab2fcb38976cf](https://github.com/bsorrentino/langgraph4j/commit/44ab2fcb38976cf5ec1288204a6149ccc0b90f22))
-
+   
 
 
 
