@@ -1,6 +1,8 @@
 package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
@@ -11,6 +13,7 @@ import org.testcontainers.containers.CockroachContainer;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.logging.LogManager;
+import java.util.stream.Stream;
 
 public class CockroachDBSaverTest extends AbstractCheckpointSaverTest {
 
@@ -48,6 +51,14 @@ public class CockroachDBSaverTest extends AbstractCheckpointSaverTest {
         ds.setServerNames(new String[] {cockroach.getHost()});
 
         return CockroachDBSaver.builder().datasource(ds);
+    }
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
     }
 
     @Override

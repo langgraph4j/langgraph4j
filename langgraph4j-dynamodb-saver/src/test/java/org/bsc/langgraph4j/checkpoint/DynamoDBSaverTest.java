@@ -3,6 +3,7 @@ package org.bsc.langgraph4j.checkpoint;
 import org.bsc.langgraph4j.*;
 import org.bsc.langgraph4j.action.NodeAction;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.testcontainers.containers.FixedHostPortGenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
@@ -32,6 +34,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 import java.util.logging.LogManager;
+import java.util.stream.Stream;
 
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
@@ -67,6 +70,14 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
 
     private static final int DYNAMODB_PORT = 8000;
     private static final String TABLE_NAME = "lg4j-test-checkpoints";
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @Container
     static final FixedHostPortGenericContainer<?> dynamoContainer =
@@ -106,7 +117,7 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      * Builds a {@link DynamoDBSaver} pointed at the test container.
      * {@code dropTableFirst=true} ensures a clean table for every test.
      */
-    DynamoDBSaver buildSaver(StateSerializerEnum param) {
+    DynamoDBSaver buildSaver(StateSerializer<State> stateSerializer) {
         final var endpoint = "http://%s:%d".formatted(
                 dynamoContainer.getHost(),
                 dynamoContainer.getMappedPort(DYNAMODB_PORT));
@@ -129,7 +140,7 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
         return DynamoDBSaver.builder()
             .tableName(TABLE_NAME)
             .dynamoDbClient(client)
-            .stateSerializer(param.stateSerializer)
+            .stateSerializer(stateSerializer)
             .dropTableFirst(true)
             .build();
     }
@@ -139,7 +150,7 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      * Used to verify that checkpoints survive across independent saver instances
      * (i.e., they are truly persisted, not just held in memory).
      */
-    DynamoDBSaver buildSaverReuse(StateSerializerEnum param) {
+    DynamoDBSaver buildSaverReuse(StateSerializer<State> stateSerializer) {
         final var endpoint = "http://%s:%d".formatted(
                 dynamoContainer.getHost(),
                 dynamoContainer.getMappedPort(DYNAMODB_PORT));
@@ -161,7 +172,7 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
         return DynamoDBSaver.builder()
             .tableName(TABLE_NAME)
             .dynamoDbClient(client)
-            .stateSerializer(param.stateSerializer)
+            .stateSerializer(stateSerializer)
             .createTableIfNotExists(false)  // table already exists
             .build();
     }
@@ -232,9 +243,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
 
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testMultiTurnChatbot(StateSerializerEnum param) throws Exception {
-        var saver = buildSaver(param);
+    @MethodSource("stateSerializers")
+    void testMultiTurnChatbot(StateSerializer<State> stateSerializer) throws Exception {
+        var saver = buildSaver(stateSerializer);
 
         var compileConfig = CompileConfig.builder()
             .checkpointSaver(saver)
@@ -320,9 +331,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      * payload chunks, and the released marker from DynamoDB.
      */
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testDeleteThread(StateSerializerEnum param) throws Exception {
-        var saver = buildSaver(param);
+    @MethodSource("stateSerializers")
+    void testDeleteThread(StateSerializer<State> stateSerializer) throws Exception {
+        var saver = buildSaver(stateSerializer);
 
         var compileConfig = CompileConfig.builder()
             .checkpointSaver(saver)
@@ -366,7 +377,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      */
     @Test
     void testDeleteThreadIdempotent() throws Exception {
-        var saver = buildSaver(StateSerializerEnum.BINARY);
+
+
+        var saver = buildSaver(stateSerializers().toList().getLast());
 
         // Should not throw
         assertDoesNotThrow(() -> saver.deleteThread("non-existent-thread-id"));
@@ -377,9 +390,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      * {@code ref_loc} and {@code ref_key} attributes.
      */
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testRefLocRefKeyAttributes(StateSerializerEnum param) throws Exception {
-        var saver = buildSaver(param);
+    @MethodSource("stateSerializers")
+    void testRefLocRefKeyAttributes(StateSerializer<State> stateSerializer) throws Exception {
+        var saver = buildSaver(stateSerializer);
 
         var compileConfig = CompileConfig.builder()
             .checkpointSaver(saver)
@@ -425,9 +438,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      */
     @Disabled("Pending upstream langgraph4j-core support for checkpoint lineage")
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testParentCheckpointIdLineage(StateSerializerEnum param) throws Exception {
-        var saver = buildSaver(param);
+    @MethodSource("stateSerializers")
+    void testParentCheckpointIdLineage(StateSerializer<State> stateSerializer) throws Exception {
+        var saver = buildSaver(stateSerializer);
 
         var compileConfig = CompileConfig.builder()
             .checkpointSaver(saver)
@@ -487,9 +500,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      * but allow updates when explicitly requested.
      */
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testConditionalWrites(StateSerializerEnum param) throws Exception {
-        var saver = buildSaver(param);
+    @MethodSource("stateSerializers")
+    void testConditionalWrites(StateSerializer<State> stateSerializer) throws Exception {
+        var saver = buildSaver(stateSerializer);
         var threadId = "thread-conditional-write";
         var config = RunnableConfig.builder().threadId(threadId).build();
 
@@ -649,9 +662,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      * checkpoints, and is archived under its own generation (issue #514).
      */
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testReuseThreadAfterRelease(StateSerializerEnum param) throws Exception {
-        var saver = buildSaver(param);
+    @MethodSource("stateSerializers")
+    void testReuseThreadAfterRelease(StateSerializer<State> stateSerializer) throws Exception {
+        var saver = buildSaver(stateSerializer);
 
         var compileConfig = CompileConfig.builder()
             .checkpointSaver(saver)
@@ -688,9 +701,9 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
      * the checkpoints released before the upgrade hidden, and the thread id can be reused.
      */
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    void testLegacyReleasedMarker(StateSerializerEnum param) throws Exception {
-        var saver = buildSaver(param);
+    @MethodSource("stateSerializers")
+    void testLegacyReleasedMarker(StateSerializer<State> stateSerializer) throws Exception {
+        var saver = buildSaver(stateSerializer);
 
         var compileConfig = CompileConfig.builder()
             .checkpointSaver(saver)

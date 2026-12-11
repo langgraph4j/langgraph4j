@@ -2,6 +2,7 @@ package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.utils.SqlResource;
@@ -13,6 +14,7 @@ import org.sqlite.SQLiteDataSource;
 
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,6 +24,14 @@ public class SQLiteSaverV2Test extends AbstractCheckpointSaverTest {
     static Path tempDir;
 
     static SQLiteDataSource ds;
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @BeforeAll
     static void setUp() {

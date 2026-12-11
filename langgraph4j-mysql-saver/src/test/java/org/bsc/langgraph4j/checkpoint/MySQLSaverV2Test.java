@@ -2,11 +2,15 @@ package org.bsc.langgraph4j.checkpoint;
 
 import com.mysql.cj.jdbc.MysqlDataSource;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.testcontainers.containers.MySQLContainer;
+
+import java.util.stream.Stream;
 
 public class MySQLSaverV2Test extends AbstractCheckpointSaverTest {
 
@@ -14,6 +18,14 @@ public class MySQLSaverV2Test extends AbstractCheckpointSaverTest {
     protected static MysqlDataSource DATA_SOURCE;
 
     protected static MySQLContainer<?> mysqlContainer;
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @BeforeAll
     public static void setup() {

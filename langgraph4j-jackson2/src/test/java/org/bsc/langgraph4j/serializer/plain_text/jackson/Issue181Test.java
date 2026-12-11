@@ -1,7 +1,8 @@
-package org.bsc.langgraph4j.serializer.jackson;
+package org.bsc.langgraph4j.serializer.plain_text.jackson;
 
 import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

@@ -10,6 +10,8 @@ import org.bsc.langgraph4j.agui.sdk.AGUIAgentBase;
 import org.bsc.langgraph4j.agui.sdk.AGUIHook;
 import org.bsc.langgraph4j.checkpoint.BaseCheckpointSaver;
 import org.bsc.langgraph4j.checkpoint.SQLiteSaverV2;
+import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.sqlite.SQLiteDataSource;
 
@@ -23,14 +25,14 @@ import static org.bsc.langgraph4j.GraphDefinition.START;
 
 public class AGUIAgentHITL extends AGUIAbstractAgent implements LG4JTestUtil {
 
+    final StateSerializer<State> stateSerializer = new JacksonStateSerializer<>(State::new);
+
     public AGUIAgentHITL() {
         super("agent-hitl");
     }
 
     @Override
     protected CompiledGraph<? extends AgentState> newGraph() throws Exception {
-
-        final var stateSerializer = StateSerializerEnum.JSON.stateSerializer;
 
         final var saver = buildSaver(stateSerializer);
 

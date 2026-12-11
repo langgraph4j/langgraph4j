@@ -5,6 +5,7 @@ import com.mongodb.client.MongoClients;
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bson.Document;
@@ -19,6 +20,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.logging.LogManager;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,6 +30,14 @@ public class MongoDBSaverTest extends AbstractCheckpointSaverTest {
 
     static MongoDBContainer mongo = new MongoDBContainer("mongo:7.0");
     static MongoClient client;
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @BeforeAll
     public static void init() throws IOException {

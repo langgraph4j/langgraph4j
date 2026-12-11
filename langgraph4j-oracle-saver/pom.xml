@@ -61,6 +61,16 @@
             <version>1.0.6</version>
         </dependency>
 
+        <!--
+        TEST DEPENDENCY
+        -->
+        <dependency>
+            <groupId>${project.parent.groupId}</groupId>
+            <artifactId>langgraph4j-jackson2</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.bsc.langgraph4j</groupId>
             <artifactId>langgraph4j-core</artifactId>

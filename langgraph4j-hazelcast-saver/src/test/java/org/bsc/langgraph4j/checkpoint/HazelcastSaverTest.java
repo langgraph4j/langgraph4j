@@ -10,15 +10,18 @@ import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.StateGraph;
 import org.bsc.langgraph4j.action.NodeAction;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
@@ -37,6 +40,14 @@ import static org.junit.jupiter.api.Assertions.*;
 public class HazelcastSaverTest extends AbstractCheckpointSaverTest {
 
     static HazelcastInstance hazelcastInstance;
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @BeforeAll
     public static void setup() {
@@ -58,14 +69,15 @@ public class HazelcastSaverTest extends AbstractCheckpointSaverTest {
 
     /** Each saver gets its own map so tests are isolated from one another. */
     protected HazelcastSaver createSaver() {
-        return createSaver("checkpoints-%s".formatted(UUID.randomUUID()), StateSerializerEnum.BINARY);
+
+        return createSaver("checkpoints-%s".formatted(UUID.randomUUID()), stateSerializers().toList().getLast());
     }
 
-    protected HazelcastSaver createSaver(String mapName, StateSerializerEnum param) {
+    protected HazelcastSaver createSaver(String mapName, StateSerializer<State> stateSerializer) {
         return HazelcastSaver.builder()
                 .hazelcastInstance(hazelcastInstance)
                 .mapName(mapName)
-                .stateSerializer(param.stateSerializer)
+                .stateSerializer(stateSerializer)
                 .build();
     }
 
@@ -82,10 +94,10 @@ public class HazelcastSaverTest extends AbstractCheckpointSaverTest {
 
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    public void testCheckpointWithStateSerializer(StateSerializerEnum param) throws Exception {
+    @MethodSource("stateSerializers")
+    public void testCheckpointWithStateSerializer(StateSerializer<State> stateSerializer) throws Exception {
         var mapName = "checkpoints-" + UUID.randomUUID();
-        var saver = createSaver(mapName, param);
+        var saver = createSaver(mapName, stateSerializer);
 
         NodeAction<AgentState> agent_1 = state -> Map.of("agent_1:prop1", "agent_1:test");
 
@@ -106,7 +118,7 @@ public class HazelcastSaverTest extends AbstractCheckpointSaverTest {
         assertFalse(history.isEmpty());
 
         // Reload with a fresh saver using the same serializer and map
-        var saver2 = createSaver(mapName, param);
+        var saver2 = createSaver(mapName, stateSerializer);
         var workflow2 = graph.compile(CompileConfig.builder()
                 .checkpointSaver(saver2)
                 .releaseThread(false)

@@ -51,6 +51,16 @@
             <artifactId>jspecify</artifactId>
         </dependency>
 
+        <!--
+        TEST DEPENDENCY
+        -->
+        <dependency>
+            <groupId>${project.parent.groupId}</groupId>
+            <artifactId>langgraph4j-jackson2</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

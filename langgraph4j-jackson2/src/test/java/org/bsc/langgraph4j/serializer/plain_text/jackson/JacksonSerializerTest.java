@@ -1,4 +1,4 @@
-package org.bsc.langgraph4j.serializer.jackson;
+package org.bsc.langgraph4j.serializer.plain_text.jackson;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.MapperFeature;
@@ -9,6 +9,7 @@ import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonCheckpointListSe
 import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.serializer.plain_text.jackson.TypeMapper;
 import org.bsc.langgraph4j.state.AgentState;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

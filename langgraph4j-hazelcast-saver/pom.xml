@@ -38,22 +38,15 @@
             <artifactId>jspecify</artifactId>
         </dependency>
 
+        <!--
+        TEST DEPENDENCY
+        -->
         <dependency>
-            <groupId>org.bsc.langgraph4j</groupId>
+            <groupId>${project.parent.groupId}</groupId>
             <artifactId>langgraph4j-jackson2</artifactId>
             <version>${project.version}</version>
+            <scope>test</scope>
         </dependency>
-
-        <!-- Needed at runtime only for the JSON path (JacksonCheckpointListSerializer). Declared
-             "provided" like langgraph4j-core so binary-only consumers don't pull Jackson transitively;
-             supply Jackson yourself when using a JacksonStateSerializer.
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        -->
 
         <dependency>
             <groupId>org.bsc.langgraph4j</groupId>
@@ -67,6 +60,14 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.21.1</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.platform</groupId>
             <artifactId>junit-platform-launcher</artifactId>

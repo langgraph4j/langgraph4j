@@ -4,6 +4,7 @@ import org.bsc.langgraph4j.action.Command;
 import org.bsc.langgraph4j.checkpoint.BaseCheckpointSaver;
 import org.bsc.langgraph4j.checkpoint.FileSystemSaver;
 import org.bsc.langgraph4j.checkpoint.MemorySaver;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.utils.EdgeMappings;
 import org.bsc.langgraph4j.utils.TryConsumer;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,10 +32,10 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
 
     enum CheckpointSaverEnum {
         MEMORY,
-        FILE_SYSTEM_JSON {
+        FILE_SYSTEM_BIN {
             @Override
             public FileSystemSaver saver() {
-                return new FileSystemSaver(rootPath, StateSerializerEnum.JSON.stateSerializer);
+                return new FileSystemSaver(rootPath, new ObjectStreamStateSerializer<>(State::new));
             }
         }
         ;
@@ -60,11 +61,12 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
     void interruptAfterEdgeEvaluation( CheckpointSaverEnum saverEnum ) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
         var runnableConfig = RunnableConfig.empty();
 
         try {
-            var workflow = new StateGraph<>( State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+            var workflow = new StateGraph<>( State.SCHEMA, stateSerializer)
                     .addNode("A", CustomNodeAction.of("A"))
                     .addNode("B", CustomNodeAction.of("B"))
                     .addNode("C", CustomNodeAction.of("C"))
@@ -143,11 +145,12 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
     void interruptAfterEdgeEvaluationWithOutputMapper( CheckpointSaverEnum saverEnum ) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
         var runnableConfig = RunnableConfig.builder().threadId("output-mapper").build();
 
         try {
-            var workflow = new StateGraph<>( State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+            var workflow = new StateGraph<>( State.SCHEMA, stateSerializer)
                     .withOutputMapper( data -> {
                         final var lastMessage = lastOf((List<?>)data.get("messages"));
 
@@ -246,11 +249,12 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
     void interruptBeforeEdgeEvaluation( CheckpointSaverEnum saverEnum ) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
         var runnableConfig = RunnableConfig.empty();
 
         try {
-            var workflow = new StateGraph<>( State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+            var workflow = new StateGraph<>( State.SCHEMA, stateSerializer)
                     .addNode("A", CustomNodeAction.of("A"))
                     .addNode("B", CustomNodeAction.of("B"))
                     .addNode("C", CustomNodeAction.of("C"))
@@ -302,13 +306,15 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
 
 
     @ParameterizedTest
-    @CsvSource({"MEMORY, true", "MEMORY, false", "FILE_SYSTEM_JSON, true", "FILE_SYSTEM_JSON, false"})
+    @CsvSource({"MEMORY, true", "MEMORY, false", "FILE_SYSTEM_BIN, true", "FILE_SYSTEM_BIN, false"})
     void resumeBeforeEdgeCanFinishTheGraph(CheckpointSaverEnum saverEnum, boolean releaseThread) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
+
         var saver = saverEnum.saver();
         var config = RunnableConfig.builder().threadId("resume-to-end").build();
 
         try {
-            var workflow = new StateGraph<>(State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+            var workflow = new StateGraph<>(State.SCHEMA, stateSerializer)
                     .addNode("review", CustomNodeAction.of("review"))
                     .addNode("revise", CustomNodeAction.of("revise"))
                     .addEdge(START, "review")
@@ -356,8 +362,9 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
     void dynamicInterruption( CheckpointSaverEnum saverEnum ) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
-        var workflow = new StateGraph<>( State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+        var workflow = new StateGraph<>( State.SCHEMA, stateSerializer)
                 .addNode("A", CustomNodeAction.of("A"))
                 .addNode("B", CustomNodeAction.of("B"))
                 .addNode("C", CustomNodeAction.builder()
@@ -401,8 +408,9 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
     void interruptWithException(  CheckpointSaverEnum saverEnum ) throws Exception {
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
 
-        var workflow = new StateGraph<>( State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+        var workflow = new StateGraph<>( State.SCHEMA, stateSerializer)
                 .addNode("A", CustomNodeAction.of("A"))
                 .addNode("B", CustomNodeAction.of("B"))
                 .addNode("C", CustomNodeAction.builder()
@@ -452,7 +460,8 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
     @EnumSource( CheckpointSaverEnum.class )
     void nodeOutputAfterStreaming( CheckpointSaverEnum saverEnum ) throws Exception {
 
-        var workflow = new StateGraph<>( State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+        final var stateSerializer = new ObjectStreamStateSerializer<>(State::new);
+        var workflow = new StateGraph<>( State.SCHEMA, stateSerializer)
                 .addNode("A", CustomNodeAction.builder().message("A").streaming().build() )
                 .addNode("B", CustomNodeAction.builder().message("B").build())
                 .addEdge( START, "A" )

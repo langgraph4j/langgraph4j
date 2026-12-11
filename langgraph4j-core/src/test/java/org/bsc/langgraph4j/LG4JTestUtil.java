@@ -8,7 +8,6 @@ import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.node.Node;
 import org.bsc.langgraph4j.prebuilt.MessagesState;
 import org.bsc.langgraph4j.serializer.StateSerializer;
-import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.AgentStateFactory;
@@ -25,9 +24,8 @@ import static java.util.concurrent.CompletableFuture.failedFuture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+
 public interface LG4JTestUtil extends LG4JLoggable {
-
-
 
     class State extends MessagesState<String> {
         final static String RESUME = "LG4J_RESUME";
@@ -45,25 +43,6 @@ public interface LG4JTestUtil extends LG4JLoggable {
         }
 
     }
-
-    class JsonStateSerializer extends JacksonStateSerializer<State> {
-
-        public JsonStateSerializer(AgentStateFactory<State> stateFactory) {
-            super(stateFactory);
-        }
-    }
-
-    enum StateSerializerEnum {
-        BINARY(new ObjectStreamStateSerializer<>(State::new)),
-        JSON(new JsonStateSerializer(State::new));
-
-        public final StateSerializer<State> stateSerializer;
-
-        StateSerializerEnum(StateSerializer<State> stateSerializer) {
-            this.stateSerializer = stateSerializer;
-        }
-    }
-
 
     class CustomNodeAction implements AsyncNodeActionWithConfig<State> {
 

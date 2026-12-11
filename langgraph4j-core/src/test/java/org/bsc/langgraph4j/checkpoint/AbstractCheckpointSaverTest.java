@@ -7,20 +7,26 @@ import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.bsc.langgraph4j.GraphDefinition.END;
 import static org.bsc.langgraph4j.GraphDefinition.START;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JLoggable {
 
+    protected abstract Stream<StateSerializer<State>> stateSerializers();
     /**
      * Build a checkpoint saver for the given state serializer.
      * This checkpoint saver must not drop table or delete data from the database, as it will be used in multiple tests.
@@ -32,18 +38,18 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
     protected abstract BaseCheckpointSaver buildCheckpointSaver(StateSerializer<? extends AgentState> stateSerializer, @Nullable String threadId) throws Exception;
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    public final void testCheckpointWithInterruption(StateSerializerEnum param) throws Exception {
+    @MethodSource("stateSerializers")
+    public final void testCheckpointWithInterruption(StateSerializer<State> stateSerializer) throws Exception {
 
-        final var threadId = switch( param ){
-            case JSON -> "json-thread-testCheckpointWithInterruption";
-            case BINARY -> "binary-thread-testCheckpointWithInterruption";
+        final var threadId = switch( stateSerializer.contentType() ){
+            case "application/json" -> "json-thread-testCheckpointWithInterruption";
+            default -> "binary-thread-testCheckpointWithInterruption";
         };
 
         final var agent1 = CustomNodeAction.of("agent_1");
         final var agent2 = CustomNodeAction.of("agent_2");
 
-        final var graph = new StateGraph<>(State.SCHEMA, param.stateSerializer)
+        final var graph = new StateGraph<>(State.SCHEMA, stateSerializer)
                 .addNode("agent_1", agent1)
                 .addNode("agent_2", agent2)
                 .addEdge(START, "agent_1")
@@ -60,7 +66,7 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
                 .build();
 
         { // STEP 1
-            var saver = buildCheckpointSaver(param.stateSerializer, threadId);
+            var saver = buildCheckpointSaver(stateSerializer, threadId);
 
             var workflow = graph.compile(CompileConfig.builder(compileConfig)
                     .checkpointSaver(saver)
@@ -89,7 +95,7 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
 
         { // STEP 2
 
-            var saver = buildCheckpointSaver(param.stateSerializer, threadId);
+            var saver = buildCheckpointSaver(stateSerializer, threadId);
 
             var workflow = graph.compile(CompileConfig.builder(compileConfig)
                     .checkpointSaver(saver)
@@ -127,10 +133,10 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
     }
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    public void testCheckpointWithReleasedThread( StateSerializerEnum param ) throws Exception {
+    @MethodSource("stateSerializers")
+    public void testCheckpointWithReleasedThread( StateSerializer stateSerializer ) throws Exception {
 
-        final var saver = buildCheckpointSaver(param.stateSerializer, null);
+        final var saver = buildCheckpointSaver(stateSerializer, null);
 
         final var agent1 = CustomNodeAction.of("agent_1");
 
@@ -160,20 +166,20 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
     }
 
     @ParameterizedTest
-    @EnumSource(StateSerializerEnum.class)
-    public final void testCheckpointWithNotReleasedThread(StateSerializerEnum param ) throws Exception  {
+    @MethodSource("stateSerializers")
+    public final void testCheckpointWithNotReleasedThread(StateSerializer<State> stateSerializer ) throws Exception  {
 
 
-        final var threadId = switch( param ){
-            case JSON -> "json-thread-testCheckpointWithNotReleasedThread";
-            case BINARY -> "binary-thread-testCheckpointWithNotReleasedThread";
+        final var threadId = switch( stateSerializer.contentType() ){
+            case "application/json" -> "json-thread-testCheckpointWithNotReleasedThread";
+            default -> "binary-thread-testCheckpointWithNotReleasedThread";
         };
 
-        var saver = buildCheckpointSaver(param.stateSerializer, threadId);
+        var saver = buildCheckpointSaver(stateSerializer, threadId);
 
         final var agent1 = CustomNodeAction.of("agent_1");
 
-        var graph = new StateGraph<>(State.SCHEMA, param.stateSerializer)
+        var graph = new StateGraph<>(State.SCHEMA, stateSerializer)
                 .addNode("agent_1", agent1)
                 .addEdge(START, "agent_1")
                 .addEdge("agent_1", END);
@@ -214,7 +220,7 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
             assertEquals("update test", updatedSnapshot.get().state().value("update").get());
             assertEquals(END, updatedSnapshot.get().nextNodeId());
 
-            saver = buildCheckpointSaver(param.stateSerializer, threadId);
+            saver = buildCheckpointSaver(stateSerializer, threadId);
 
             compileConfig = CompileConfig.builder()
                     .checkpointSaver(saver)
@@ -252,12 +258,12 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
      * refer to issue <a href="https://github.com/langgraph4j/langgraph4j/issues/333">#333<a></a>
      */
     @ParameterizedTest
-    @EnumSource( StateSerializerEnum.class )
-    public final void testIssue333( StateSerializerEnum param ) throws Exception {
+    @MethodSource("stateSerializers")
+    public final void testIssue333( StateSerializer stateSerializer ) throws Exception {
 
-        buildCheckpointSaver(param.stateSerializer, "idempotent-thread-1");
+        buildCheckpointSaver(stateSerializer, "idempotent-thread-1");
 
-        buildCheckpointSaver(param.stateSerializer, "idempotent-thread-1");
+        buildCheckpointSaver(stateSerializer, "idempotent-thread-1");
 
 
     }
@@ -265,7 +271,10 @@ public abstract class AbstractCheckpointSaverTest implements LG4JTestUtil, LG4JL
     @Test
     public final void testCheckpointSavedAtIsReadBackFromStorage() throws Exception {
         final var threadId = "thread-savedAtIsReadBackFromStorage";
-        final var saver = buildCheckpointSaver(StateSerializerEnum.JSON.stateSerializer, threadId);
+
+        final var stateSerializer = stateSerializers().findFirst().get();
+
+        final var saver = buildCheckpointSaver(stateSerializer, threadId);
 
         final var checkpoint = Checkpoint.builder()
                 .state(Map.of("step", 1))

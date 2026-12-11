@@ -10,8 +10,6 @@ import org.bsc.langgraph4j.serializer.CheckpointListSerializer;
 import org.bsc.langgraph4j.serializer.Serializer;
 import org.bsc.langgraph4j.serializer.StateSerializer;
 import org.bsc.langgraph4j.serializer.std.StdStateSerializer;
-import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonCheckpointListSerializer;
-import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 
 import java.io.IOException;
@@ -31,8 +29,8 @@ import static java.util.concurrent.CompletableFuture.completedFuture;
  * <p><b>Storage model.</b> All checkpoints of a single thread are stored as one map entry:
  * the key is the {@code threadId} and the value is the serialized, time-ordered list of that
  * thread's checkpoints (most recent first). Serialization reuses the framework's checkpoint-list
- * serializers: a {@link JacksonCheckpointListSerializer} (JSON, stored as the map value directly)
- * when a {@link JacksonStateSerializer} is configured, otherwise a {@link org.bsc.langgraph4j.serializer.std.StdCheckpointListSerializer}
+ * serializers: a {@code JacksonCheckpointListSerializer} (JSON, stored as the map value directly)
+ * when a {@code JacksonStateSerializer} is configured, otherwise a {@code StdCheckpointListSerializer}
  * (binary, stored Base64-encoded).</p>
  *
  * <p><b>Write amplification.</b> Because a thread's checkpoints live in a single value, each

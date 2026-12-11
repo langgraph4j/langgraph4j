@@ -7,7 +7,7 @@ import org.bsc.langgraph4j.action.Command;
 import org.bsc.langgraph4j.agui.sdk.AGUIHook;
 import org.bsc.langgraph4j.checkpoint.Checkpoint;
 import org.bsc.langgraph4j.serializer.CheckpointListSerializer;
-import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonCheckpointListSerializer;
+import org.bsc.langgraph4j.serializer.StateSerializer;
 import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.utils.EdgeMappings;
@@ -28,6 +28,7 @@ public class AGUIAgentWithError extends AGUIAbstractAgent implements LG4JTestUti
         super("agent-error");
     }
 
+    final StateSerializer<State> stateSerializer = new JacksonStateSerializer<>(State::new);
     private AsyncNodeActionWithConfig<State> actionWithError() {
         return ( state, config) -> {
             return failedFuture(new GraphRunnerException( config, "Simulated error in node: %s".formatted(config.nodeId())));
@@ -36,7 +37,6 @@ public class AGUIAgentWithError extends AGUIAbstractAgent implements LG4JTestUti
 
     @Override
     protected CompiledGraph<? extends AgentState> newGraph() throws Exception {
-        final var stateSerializer = StateSerializerEnum.JSON.stateSerializer;
 
         final var saver = buildSaver(stateSerializer);
 
@@ -82,7 +82,7 @@ public class AGUIAgentWithError extends AGUIAbstractAgent implements LG4JTestUti
 
         if( resume.interruptId().equals("checkpoints")) {
 
-            final var checkpointListSerializer = CheckpointListSerializer.of(StateSerializerEnum.JSON.stateSerializer);
+            final var checkpointListSerializer = CheckpointListSerializer.of(stateSerializer);
 
             final List<Checkpoint> checkpoints;
             try {

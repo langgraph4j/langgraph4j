@@ -2,6 +2,8 @@ package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.*;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
@@ -12,6 +14,7 @@ import org.sqlite.SQLiteDataSource;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.bsc.langgraph4j.GraphDefinition.END;
 import static org.bsc.langgraph4j.GraphDefinition.START;
@@ -24,6 +27,14 @@ public class SQLiteSaverTest extends AbstractCheckpointSaverTest {
     static Path tempDir;
 
     static SQLiteDataSource ds;
+
+    @Override
+    protected Stream<StateSerializer<State>> stateSerializers() {
+        return Stream.of(
+                new JacksonStateSerializer<>(State::new),
+                new ObjectStreamStateSerializer<>(State::new)
+        );
+    }
 
     @BeforeAll
     static void setUp() {
@@ -58,11 +69,12 @@ public class SQLiteSaverTest extends AbstractCheckpointSaverTest {
     @Test
     void savedAtIsReadBackFromStorage() throws Exception {
 
+        final var stateSerializer = stateSerializers().toList().getFirst();
         final var threadId = "thread-savedAtIsReadBackFromStorage";
 
-        final var saver = buildCheckpointSaver( StateSerializerEnum.JSON.stateSerializer, threadId );
+        final var saver = buildCheckpointSaver( stateSerializer, threadId );
 
-        final var graph = new StateGraph<>(State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+        final var graph = new StateGraph<>(State.SCHEMA, stateSerializer)
                 .addNode("agent_1", CustomNodeAction.of("agent_1"))
                 .addEdge(START, "agent_1")
                 .addEdge("agent_1", END);
