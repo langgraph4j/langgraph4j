@@ -1,5 +1,8 @@
 package org.bsc.langgraph4j.state;
 
+import org.bsc.langgraph4j.GraphInput;
+import org.bsc.langgraph4j.GraphResult;
+import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.StateGraph;
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +55,8 @@ public class RemoveFromAbsentListTest {
                 .addEdge("remove", END)
                 .compile();
 
-        final var result = graph.invoke(Map.<String, Object>of("messages", List.of("a", "b")));
+        final var input = GraphInput.args(Map.of("messages", List.of("a", "b")));
+        final var result = graph.invoke(input, RunnableConfig.empty());
 
         assertFalse(result.orElseThrow().data().containsKey("messages"));
     }

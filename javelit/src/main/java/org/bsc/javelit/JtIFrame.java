@@ -60,8 +60,8 @@ public class JtIFrame extends JtComponent<Void> {
 
         public Builder uri(@NonNull String url) {
             try {
-                return uri(new URL(url));
-            } catch (MalformedURLException e) {
+                return uri(new java.net.URI(url).toURL());
+            } catch (MalformedURLException | URISyntaxException e) {
                 throw new IllegalArgumentException(e);
             }
         }

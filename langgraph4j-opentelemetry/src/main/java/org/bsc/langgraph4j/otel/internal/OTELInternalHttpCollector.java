@@ -10,6 +10,7 @@ import io.opentelemetry.proto.collector.trace.v1.ExportTraceServiceRequest;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -135,8 +136,14 @@ public class OTELInternalHttpCollector {
 
     private URL endpoint( String path ) {
         try {
-            return new URL( "http", server.getAddress().getHostName(), server.getAddress().getPort(), path );
-        } catch (MalformedURLException e) {
+            return new java.net.URI("http",
+                    null,
+                    server.getAddress().getHostName(),
+                    server.getAddress().getPort(),
+                    path,
+                    null,
+                    null).toURL();
+        } catch (URISyntaxException | MalformedURLException e) {
             throw new RuntimeException(e);
         }
     }
