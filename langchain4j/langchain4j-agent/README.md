@@ -119,6 +119,44 @@ public void main( String args[] ) throws Exception {
 }
 ```
 
+### When a local endpoint rejects a tool follow-up
+
+If the first request succeeds but the next one fails with a missing
+`messages.<index>.content` error, check the assistant message containing
+`tool_calls`. LangChain4j's `OpenAiChatModel` (1.24.0) omits `content` when
+the model returned a tool call with null text. Some OpenAI-compatible servers
+require a string there, as reported in [#275](https://github.com/langgraph4j/langgraph4j/issues/275).
+
+For an endpoint with this requirement, apply a conversation policy to that
+agent. It fills in the missing text only in the outgoing request. The graph
+retains the original message and the tool call IDs still match the results.
+
+```java
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.ChatMessage;
+import org.bsc.langgraph4j.RunnableConfig;
+import org.bsc.langgraph4j.agent.ConversationContextPolicy;
+import org.bsc.langgraph4j.prebuilt.MessagesState;
+import java.util.List;
+
+class RequireToolCallContent implements ConversationContextPolicy<ChatMessage> {
+    @Override
+    public <S extends MessagesState<ChatMessage>> List<ChatMessage> filter(S state, RunnableConfig config) {
+        return state.messages().stream()
+                .map(message -> message instanceof AiMessage ai && ai.hasToolExecutionRequests() && ai.text() == null
+                        ? ai.withText("") : message)
+                .toList();
+    }
+}
+```
+
+Add `.conversationContextPolicy(new RequireToolCallContent())` before
+`.build()` on the agent builder. If you already use a policy, apply this
+mapping to its filtered messages to keep your existing history limits.
+
+[Issue275Test](src/test/java/org/bsc/langgraph4j/agentexecutor/Issue275Test.java)
+exercises both configurations against a local HTTP stub without a model or API key.
+
 ## SkillInjector (dynamic skills via tool success)
 
 Tool-call–triggered skills for LangChain4j `AgentExecutor`: activate **skill ids** in Graph State after successful tool results; inject skill **bodies** into the next model request via `ConversationContextPolicy` (bodies never enter Graph State).
