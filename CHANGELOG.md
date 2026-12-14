@@ -2,6 +2,42 @@
 
 
 
+<!-- "name: v1.9.14" is a release tag -->
+
+## [v1.9.14](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.14) (2026-12-14)
+
+
+### Bug Fixes
+
+ -  **core**  avoid re-applying state channels in EdgeHooks.BeforeCalls ([36bb892ba97066c](https://github.com/bsorrentino/langgraph4j/commit/36bb892ba97066c4978c79f976a914c98a04fe9f))
+
+
+
+
+### Documentation
+
+ -  **langchain4j**  show when streamed answers reach state and checkpoints ([12c900a730539a6](https://github.com/bsorrentino/langgraph4j/commit/12c900a730539a642b079ce32e65ee2f934d6408))
+
+ -  **langchain4j**  handle tool calls on endpoints requiring assistant content ([7a861251907729f](https://github.com/bsorrentino/langgraph4j/commit/7a861251907729f3c36311b2351b2b3664a297c2))
+
+ -  update CI/CD orchestration notebook with execution outputs and metadata adjustments ([f16af47ade35275](https://github.com/bsorrentino/langgraph4j/commit/f16af47ade35275a8bef8a1e5202ce262df95c63))
+
+ -  add tested CI/CD orchestration how-to ([01d3900e7a2c351](https://github.com/bsorrentino/langgraph4j/commit/01d3900e7a2c3513fd0c489a1149d4a63d0c9d66))
+
+ -  update changelog ([12007ef02b421a2](https://github.com/bsorrentino/langgraph4j/commit/12007ef02b421a26f9135c194b81da083ef1b8b3))
+
+
+### ALM
+
+ -  bump to next version 1.9.14 ([8e1104acd0020ea](https://github.com/bsorrentino/langgraph4j/commit/8e1104acd0020ea4be4157932758d32777f8c897))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([4fed28517f4d5b9](https://github.com/bsorrentino/langgraph4j/commit/4fed28517f4d5b90b9858b7510ae89ea576ecf5b))
+
+
+
+
+
+
 <!-- "name: v1.9.13" is a release tag -->
 
 ## [v1.9.13](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.13) (2026-12-09)
