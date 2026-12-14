@@ -132,13 +132,6 @@ agent. It fills in the missing text only in the outgoing request. The graph
 retains the original message and the tool call IDs still match the results.
 
 ```java
-import dev.langchain4j.data.message.AiMessage;
-import dev.langchain4j.data.message.ChatMessage;
-import org.bsc.langgraph4j.RunnableConfig;
-import org.bsc.langgraph4j.agent.ConversationContextPolicy;
-import org.bsc.langgraph4j.prebuilt.MessagesState;
-import java.util.List;
-
 class RequireToolCallContent implements ConversationContextPolicy<ChatMessage> {
     @Override
     public <S extends MessagesState<ChatMessage>> List<ChatMessage> filter(S state, RunnableConfig config) {
