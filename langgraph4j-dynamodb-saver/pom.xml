@@ -154,7 +154,7 @@
                     <excludes>
                         <exclude>**/*ITest.java</exclude>
                     </excludes>
-                    <skipTests>false</skipTests>
+                    <!--<skipTests>false</skipTests>-->
                 </configuration>
             </plugin>
         </plugins>
