@@ -264,6 +264,25 @@ class SkillParserTest {
                 line2""", parser.getContent());
     }
 
+    @Test
+    void removesQuotesFromYamlArrayItems() {
+        String markdown = """
+                ---
+                name: demo-skill
+                description: this is a quoted array demo
+                allowed-tools:
+                  - "Bash(npx brandmd *)"
+                  - 'Read'
+                  - Write
+                ---
+                # Body
+                """;
+
+        final var allowedTools = SkillParser.of(markdown).getFrontMatter().getStringList("allowed-tools");
+
+        assertEquals(List.of("Bash(npx brandmd *)", "Read", "Write"), allowedTools.orElseThrow());
+    }
+
     /**
      * {@code FrontMatter} is a public record, so a caller may build one whose value is neither a
      * {@code String} nor a {@code List}. Asking for such a value as a list reports a problem, and the

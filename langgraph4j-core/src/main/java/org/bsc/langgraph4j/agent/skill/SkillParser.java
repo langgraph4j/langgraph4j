@@ -144,7 +144,7 @@ public class SkillParser {
                         if (!trimmedNext.startsWith("- ")) {
                             break;
                         }
-                        arrayItems.add(trimmedNext.substring(2).trim());
+                        arrayItems.add(removeQuotes(trimmedNext.substring(2).trim()));
                         i++;
                     }
 
