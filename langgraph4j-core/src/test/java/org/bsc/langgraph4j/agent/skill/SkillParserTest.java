@@ -306,5 +306,37 @@ class SkillParserTest {
         assertEquals(List.of("a", "b", "c"), allowedToolsOf("a b c"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"[Bash, Write]", "[Bash,Write]", "[ Bash , Write ]", "[\"Bash\", \"Write\"]", "['Bash', 'Write']", "[Bash, Write, ]"})
+    void parsesYamlFlowSequence(String allowedToolsValue) {
+        assertEquals(List.of("Bash", "Write"), allowedToolsOf(allowedToolsValue));
+    }
+
+    @Test
+    void parsesYamlFlowSequenceAsAList() {
+        String markdown = """
+                ---
+                name: demo-skill
+                description: this is a flow sequence demo
+                allowed-tools: ["Bash(echo a, b)", Bash(git status:*), Read]
+                tags: []
+                ---
+                # Body
+                """;
+
+        final var values = SkillParser.of(markdown).getFrontMatter().values();
+
+        assertEquals(List.of("Bash(echo a, b)", "Bash(git status:*)", "Read"), values.get("allowed-tools"));
+        assertEquals(List.of(), values.get("tags"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[Beta] Draw diagrams [draw.io]", "[Beta] Draw diagrams", "[draft", "[a,,b]"})
+    void keepsValuesThatOnlyLookLikeAFlowSequence(String value) {
+        final var parser = SkillParser.of("---\nname: demo-skill\ndescription: " + value + "\n---\nbody");
+
+        assertEquals(value, parser.getFrontMatter().values().get("description"));
+    }
+
 
 }
