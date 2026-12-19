@@ -62,6 +62,9 @@ Currently there are some overall **limitations** on parallel nodes implementatio
           └─┘       
 ```
 
+* No **nested parallel branches**: a parallel branch can't fork again in parallel ⚠️
+  Compiling such a graph fails with a `GraphStateException` (`parallel node [A] doesn't support nested parallel branches, but the branches [B] are parallel nodes too!`). Wrap the nested parallel branches in a subgraph, see [Use compiled sub graph as parallel node](#use-compiled-sub-graph-as-parallel-node).
+
 * No **Conditional Edges** are allowed ⚠️
   
 Below are some examples showing how to add create branching dataflows.
