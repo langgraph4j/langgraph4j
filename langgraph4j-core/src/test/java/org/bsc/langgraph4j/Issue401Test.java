@@ -45,6 +45,35 @@ public class Issue401Test {
     }
 
     @Test
+    public void allNestedParallelBranchesAreReported() throws Exception {
+        var graph = new StateGraph<>(Map.of(), AgentState::new)
+                .addNode("A", noop())
+                .addNode("B", noop())
+                .addNode("C", noop())
+                .addNode("D", noop())
+                .addNode("E", noop())
+                .addNode("G", noop())
+                .addNode("H", noop())
+                .addNode("F", noop())
+                .addEdge(START, "A")
+                .addEdge("A", "B")
+                .addEdge("A", "C")
+                .addEdge("B", "D")
+                .addEdge("B", "E")
+                .addEdge("C", "G")
+                .addEdge("C", "H")
+                .addEdge("D", "F")
+                .addEdge("E", "F")
+                .addEdge("G", "F")
+                .addEdge("H", "F")
+                .addEdge("F", END);
+
+        var exception = assertThrows(GraphStateException.class, graph::compile);
+
+        assertTrue(exception.getMessage().contains("[B, C]"), exception.getMessage());
+    }
+
+    @Test
     public void nestedParallelBranchesCompileAsSubgraph() throws Exception {
         var subgraphB = new StateGraph<>(Map.of(), AgentState::new)
                 .addNode("B", noop())
