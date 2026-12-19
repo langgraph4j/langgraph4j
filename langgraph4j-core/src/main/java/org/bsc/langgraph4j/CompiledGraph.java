@@ -140,6 +140,14 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         .map(index -> processedData.edges().elements.get(index))
                         .toList();
 
+                var nestedParallelEdges = parallelNodeEdges.stream()
+                        .filter(Edge::isParallel)
+                        .map(Edge::sourceId)
+                        .toList();
+                if (!nestedParallelEdges.isEmpty()) {
+                    throw StateGraph.Errors.unsupportedNestedParallelNode.exception(e.sourceId(), nestedParallelEdges);
+                }
+
                 var parallelNodeTargets = parallelNodeEdges.stream()
                         .map(ee -> ee.target().id())
                         .collect(Collectors.toSet());
