@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
+import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
 import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -95,6 +96,24 @@ class NestedSubGraphResumeTest {
         app.invokeSync(GraphInput.resume(Map.of("answer", "yes")), config);
 
         assertEquals("yes", resumedWith.get().answer());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    void parentRoutesOnlyAfterSubgraphCompletes(int depth) throws Exception {
+        var routedAnswers = new ArrayList<String>();
+        var app = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("approval", buildGraph(depth))
+                .addEdge(START, "approval")
+                .addConditionalEdges("approval", edge_async(state -> {
+                    routedAnswers.add(state.answer());
+                    return state.answer();
+                }), Map.of("no", END, "yes", END))
+                .compile(CompileConfig.builder().checkpointSaver(saver).build());
+
+        runUntilInterruption(app, Map.of("answer", "no"));
+        app.invokeSync(GraphInput.resume(Map.of("answer", "yes")), config);
+        assertEquals(List.of("yes"), routedAnswers);
     }
 
     @ParameterizedTest
