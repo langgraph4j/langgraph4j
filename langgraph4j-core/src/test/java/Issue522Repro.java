@@ -1,4 +1,4 @@
-//DEPS org.bsc.langgraph4j:langgraph4j-core:1.9.14
+//DEPS org.bsc.langgraph4j:langgraph4j-core:1.9.15
 
 import java.nio.file.Path;
 import java.util.List;
