@@ -495,6 +495,32 @@ During graph execution, a state is serialized to create independent copies and t
 
 `JacksonStateSerializer` is the JSON base implementation. It serializes the state data map with a [Jackson] `ObjectMapper`, reports the content type as `application/json`, and installs map/list deserializers that reconstruct nested values. Integration modules register supported third-party types in a `TypeMapper`; their JSON representation carries an `@type` discriminator, allowing values stored as `Object` in the state map to be restored to their original type. The mapper is available through `objectMapper()` and the type registry through `typeMapper()` when an application needs to add its own [Jackson] modules or supported types.
 
+LangGraph4j provides both major Jackson integrations. Use
+`langgraph4j-jackson2` with the `com.fasterxml.jackson` namespace or
+`langgraph4j-jackson3` with the `tools.jackson` namespace. Select the integration
+whose `ObjectMapper` type and Jackson Databind dependency already match the rest
+of the application.
+
+```xml
+<dependency>
+    <groupId>org.bsc.langgraph4j</groupId>
+    <artifactId>langgraph4j-jackson3</artifactId>
+    <version>${langgraph4j.version}</version>
+</dependency>
+<dependency>
+    <groupId>tools.jackson.core</groupId>
+    <artifactId>jackson-databind</artifactId>
+    <version>3.1.8</version>
+</dependency>
+```
+
+```java
+var serializer =
+        new org.bsc.langgraph4j.serializer.jackson3.JacksonStateSerializer<AgentState>(
+                AgentState::new);
+var graph = new StateGraph<>(serializer);
+```
+
 Use the serializer that matches the AI integration in use:
 
 ```java

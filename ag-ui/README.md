@@ -60,6 +60,11 @@ flowchart LR
   (`AGUIJacksonSerializer`), providing the Jackson mixins required to (de)serialize AG-UI core
   model classes (events, messages, interrupt/resume outcomes, ...) to/from JSON.
 
+### [langgraph4j-ag-ui-jackson3](./langgraph4j-ag-ui-jackson3/README.md)
+ Jackson 3 implementation of the AG-UI serialization protocol. It uses the
+ `tools.jackson` Databind API and provides the same polymorphic mixins for AG-UI
+ events, messages, outcomes, resume values, state, and enum values.
+
 ### [langgraph4j-ag-ui-springboot](./langgraph4j-ag-ui-springboot/README.md)
  Spring Boot integration exposing the SDK's agents over HTTP:
   the `AGUISSEController` publishes a Server-Sent Events endpoint compliant with the AG-UI protocol,

@@ -1,4 +1,4 @@
-package com.agui.json.mixins;
+package com.agui.jackson3.mixins;
 
 import com.agui.community.core.interrupt.InterruptOutcome;
 import com.agui.community.core.interrupt.SuccessOutcome;

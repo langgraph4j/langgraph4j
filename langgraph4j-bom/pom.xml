@@ -80,6 +80,11 @@
                 <artifactId>langgraph4j-ag-ui-json</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.bsc.langgraph4j</groupId>
+                <artifactId>langgraph4j-ag-ui-jackson3</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <dependency>
                 <groupId>org.bsc.langgraph4j</groupId>

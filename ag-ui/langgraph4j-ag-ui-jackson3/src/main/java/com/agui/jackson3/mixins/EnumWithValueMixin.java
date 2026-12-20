@@ -1,4 +1,4 @@
-package com.agui.json.mixins;
+package com.agui.jackson3.mixins;
 
 import com.agui.community.core.message.Role;
 import com.fasterxml.jackson.annotation.JsonCreator;

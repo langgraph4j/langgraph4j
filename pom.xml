@@ -232,6 +232,7 @@
 
         <!-- Integrating LangGraph4j with AG-UI -->
         <module>ag-ui/langgraph4j-ag-ui-json</module>
+        <module>ag-ui/langgraph4j-ag-ui-jackson3</module>
         <module>ag-ui/langgraph4j-ag-ui-sdk</module>
         <module>ag-ui/langgraph4j-ag-ui-springboot</module>
 
