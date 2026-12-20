@@ -31,14 +31,14 @@ For Maven:
 <dependency>
     <groupId>org.bsc.langgraph4j</groupId>
     <artifactId>langgraph4j-mysql-saver</artifactId>
-    <version>1.9.14</version>
+    <version>1.9.15</version>
 </dependency>
 ```
 
 For Gradle:
 
 ```gradle
-implementation("org.bsc.langgraph4j:langgraph4j-mysql-saver:1.9.14")
+implementation("org.bsc.langgraph4j:langgraph4j-mysql-saver:1.9.15")
 ```
 
 ## Configuration

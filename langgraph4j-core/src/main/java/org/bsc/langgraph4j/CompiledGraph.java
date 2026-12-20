@@ -140,6 +140,14 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         .map(index -> processedData.edges().elements.get(index))
                         .toList();
 
+                var nestedParallelEdges = parallelNodeEdges.stream()
+                        .filter(Edge::isParallel)
+                        .map(Edge::sourceId)
+                        .toList();
+                if (!nestedParallelEdges.isEmpty()) {
+                    throw StateGraph.Errors.unsupportedNestedParallelNode.exception(e.sourceId(), nestedParallelEdges);
+                }
+
                 var parallelNodeTargets = parallelNodeEdges.stream()
                         .map(ee -> ee.target().id())
                         .collect(Collectors.toSet());
@@ -844,14 +852,16 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                             return awaitCompletion(result.partialState()).thenApply(TryFunction.<Map<String, Object>, AsyncGenerator.Data<Output>, Exception>Try(partial -> {
                                 final var embedResult = embedGenerator($1, action, nodeId, clonedState, runnableConfig, partial);
 
-                                if (embedResult.isPresent() && embedResult.get().isCancelled()) {
-                                    log.trace("Execution cancelled during embedded generator for nodeId: [{}] result:\n {}",
-                                            nodeId,
-                                            embedResult.get());
-                                    return AsyncGenerator.Data.done(embedResult.get());
-                                }
-
-                                if (embedResult.isEmpty()) {
+                                if (embedResult.isPresent()) {
+                                    final var resultFromEmbed = embedResult.get();
+                                    // The outgoing edge needs the completed node's state.
+                                    if (resultFromEmbed.isCancelled() || resultFromEmbed.isInterruptionMetadata()) {
+                                        log.trace("Execution stopped during embedded generator for nodeId: [{}] result:\n {}",
+                                                nodeId,
+                                                resultFromEmbed);
+                                        return AsyncGenerator.Data.done(resultFromEmbed);
+                                    }
+                                } else {
                                     // A parallel node returns the full merged state (not a delta),
                                     // so it replaces the current state instead of being merged as a
                                     // delta (which would apply non-idempotent reducers twice).
@@ -868,17 +878,6 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                     var nextNodeCommand = nextNodeId(context.currentNodeId(), context.currentState(), runnableConfig);
                                     context.setNextNodeId(nextNodeCommand.gotoNode());
                                     context.setCurrentState(nextNodeCommand.update());
-                                }
-
-                                if (embedResult.isPresent()) {
-                                    final var res = GraphResult.from(embedResult.get(), stateGraph);
-
-                                    if (res.isInterruptionMetadata()) {
-                                        log.trace("Execution interrupted during embedded generator for nodeId: [{}] result:\n {}",
-                                                nodeId,
-                                                embedResult.get());
-                                        return AsyncGenerator.Data.done(embedResult.get());
-                                    }
                                 }
 
                                 return AsyncGenerator.Data.of(nodeOutput());

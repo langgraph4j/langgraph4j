@@ -264,6 +264,25 @@ class SkillParserTest {
                 line2""", parser.getContent());
     }
 
+    @Test
+    void removesQuotesFromYamlArrayItems() {
+        String markdown = """
+                ---
+                name: demo-skill
+                description: this is a quoted array demo
+                allowed-tools:
+                  - "Bash(npx brandmd *)"
+                  - 'Read'
+                  - Write
+                ---
+                # Body
+                """;
+
+        final var allowedTools = SkillParser.of(markdown).getFrontMatter().getStringList("allowed-tools");
+
+        assertEquals(List.of("Bash(npx brandmd *)", "Read", "Write"), allowedTools.orElseThrow());
+    }
+
     /**
      * {@code FrontMatter} is a public record, so a caller may build one whose value is neither a
      * {@code String} nor a {@code List}. Asking for such a value as a list reports a problem, and the
@@ -304,6 +323,38 @@ class SkillParserTest {
     @Test
     void keepsSpaceSeparatedToolsWorking() {
         assertEquals(List.of("a", "b", "c"), allowedToolsOf("a b c"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[Bash, Write]", "[Bash,Write]", "[ Bash , Write ]", "[\"Bash\", \"Write\"]", "['Bash', 'Write']", "[Bash, Write, ]"})
+    void parsesYamlFlowSequence(String allowedToolsValue) {
+        assertEquals(List.of("Bash", "Write"), allowedToolsOf(allowedToolsValue));
+    }
+
+    @Test
+    void parsesYamlFlowSequenceAsAList() {
+        String markdown = """
+                ---
+                name: demo-skill
+                description: this is a flow sequence demo
+                allowed-tools: ["Bash(echo a, b)", Bash(git status:*), Read]
+                tags: []
+                ---
+                # Body
+                """;
+
+        final var values = SkillParser.of(markdown).getFrontMatter().values();
+
+        assertEquals(List.of("Bash(echo a, b)", "Bash(git status:*)", "Read"), values.get("allowed-tools"));
+        assertEquals(List.of(), values.get("tags"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[Beta] Draw diagrams [draw.io]", "[Beta] Draw diagrams", "[draft", "[a,,b]"})
+    void keepsValuesThatOnlyLookLikeAFlowSequence(String value) {
+        final var parser = SkillParser.of("---\nname: demo-skill\ndescription: " + value + "\n---\nbody");
+
+        assertEquals(value, parser.getFrontMatter().values().get("description"));
     }
 
 

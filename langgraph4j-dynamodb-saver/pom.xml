@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.bsc.langgraph4j</groupId>
         <artifactId>langgraph4j-parent</artifactId>
-        <version>1.9.14</version>
+        <version>1.9.15</version>
     </parent>
 
     <artifactId>langgraph4j-dynamodb-saver</artifactId>
@@ -144,7 +144,7 @@
                     <excludes>
                         <exclude>**/*ITest.java</exclude>
                     </excludes>
-                    <skipTests>false</skipTests>
+                    <!--<skipTests>false</skipTests>-->
                 </configuration>
             </plugin>
         </plugins>

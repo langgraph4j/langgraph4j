@@ -11,6 +11,9 @@ public class SkillParser {
 
     private static final Pattern FRONT_MATTER_DELIMITER = Pattern.compile("(?m)^---[\\t ]*\\r?$");
 
+    // YAML flow sequence item: a double quoted, single quoted or plain scalar, followed by a comma or by the end
+    private static final Pattern FLOW_SEQUENCE_ITEM = Pattern.compile("\\G\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s,\\[\\]{}\"'](?:[^,\\[\\]{}]*[^\\s,\\[\\]{}])?)\\s*(?:,|$)");
+
     public record FrontMatter( Map<String, Object> values ) {
 
         public Optional<String> getString(String key ) {
@@ -144,7 +147,7 @@ public class SkillParser {
                         if (!trimmedNext.startsWith("- ")) {
                             break;
                         }
-                        arrayItems.add(trimmedNext.substring(2).trim());
+                        arrayItems.add(removeQuotes(trimmedNext.substring(2).trim()));
                         i++;
                     }
 
@@ -154,12 +157,42 @@ public class SkillParser {
                     }
                 }
 
+                // Handle YAML flow sequence (array syntax on one line):
+                //   key: [item1, "item2"]
+                final var flowItems = parseFlowSequence(value);
+                if (flowItems != null) {
+                    frontMatter.put(key, flowItems);
+                    continue;
+                }
+
                 // Removes surrounding quotes from a value string if present.
                 value = removeQuotes(value);
 
                 frontMatter.put(key, value);
             }
         }
+    }
+
+    /**
+     * Reads the items of a YAML flow sequence written on one line, like {@code [Read, "Grep"]}.
+     * @return the items, or {@code null} if the value is not a flow sequence
+     */
+    private List<String> parseFlowSequence(String value) {
+        if (!value.startsWith("[") || !value.endsWith("]")) {
+            return null;
+        }
+
+        final var content = value.substring(1, value.length() - 1);
+        final var item = FLOW_SEQUENCE_ITEM.matcher(content);
+        final var items = new ArrayList<String>();
+        int end = 0;
+
+        while (item.find()) {
+            items.add(removeQuotes(item.group(1)));
+            end = item.end();
+        }
+
+        return content.substring(end).isBlank() ? items : null;
     }
 
     private String normalizeBlockValue(List<String> blockLines) {

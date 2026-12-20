@@ -60,7 +60,7 @@ var graph = graphBuilder.compile(compileConfig);
 | **interruptsAfter** | `Set<String>` | empty | Node names where the graph should pause **after** executing the node. Useful for inspecting results after a node completes or for user feedback. |
 | **interruptBeforeEdge** | `boolean` | `false` | If `true`, interruptions at a node occur **after** it executes but **before** any conditional edges are evaluated. This allows inspecting the state before the graph branches to the next node. |
 | **recursionLimit** | `int` | `25` | Default maximum number of execution steps allowed for each graph invocation. Prevents infinite loops by raising an error if the limit is exceeded. A `RunnableConfig` recursion limit overrides this default for one invocation. |
-| **releaseThread** | `boolean` | `false` | If `true`, the checkpointer will release all data associated to the current thread acquired during graph execution. |
+| **releaseThread** | `boolean` | `true` | If `true`, when the graph execution ends the checkpointer releases the current thread: its checkpoints are moved into a [BaseCheckpointSaver.Tag] and are no longer returned by `getState`, `lastStateOf` or `getStateHistory` for that thread. Set it to `false` to keep them, for example to inspect the history or to update the state and run the graph again. |
 | **graphId** | `String` | `null` | Optional identifier for the graph. Useful for logging, monitoring, or distinguishing between multiple graph instances. It will available through `RunnableConfig.graphId()`|
 
 
@@ -705,6 +705,17 @@ You can get the state of a checkpointer by calling [graph.getState(config)]. The
 ### Get state history
 
 You can also call [graph.getStateHistory(config)] to get a list of the history of the graph. The config should contain `thread_id`, and the state history will be fetched for that thread.
+
+!!! note
+    By default (`releaseThread` is `true` in [CompileConfig]) the thread is released when the graph execution ends, so `getStateHistory(config)` returns an empty list once the graph has completed.
+    To keep the history of a completed thread, compile the graph with `releaseThread(false)`:
+
+    ```java
+    var compileConfig = CompileConfig.builder()
+            .checkpointSaver(new MemorySaver())
+            .releaseThread(false)
+            .build();
+    ```
 
 <a id="Update-state"></a>
 ### Update state
