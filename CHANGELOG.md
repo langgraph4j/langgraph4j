@@ -2,6 +2,67 @@
 
 
 
+<!-- "name: v1.9.15" is a release tag -->
+
+## [v1.9.15](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.15) (2026-12-20)
+
+
+### Bug Fixes
+
+ -  **core**  remove quotes from YAML array items in skill front matter ([20d1caef0d92540](https://github.com/bsorrentino/langgraph4j/commit/20d1caef0d9254077301e14255e4750ce1af7b6d))
+     > A quoted item of a block sequence kept its quote characters, so
+     > &#x60;- &quot;Read&quot;&#x60; gave &#x60;&quot;Read&quot;&#x60; and the tool name did not match.
+
+ -  **core**  report nested parallel branches with an explicit compile error ([5e7e6e11b472fac](https://github.com/bsorrentino/langgraph4j/commit/5e7e6e11b472fac6c6b6d913cb67756aa7834c2e))
+     > Compiling a graph where a branch of a parallel node is itself a parallel
+     > node failed with &quot;IllegalStateException: Edge &#x27;B&#x27; is parallel&quot;, thrown
+     > while collecting the targets of the parallel branches.
+     > Detect this case first and throw a GraphStateException that names the
+     > parallel node and the nested branch and suggests wrapping the nested
+     > parallel branches in a subgraph, as recommended in #401.
+
+ -  **core**  defer routing on subgraph interruption ([cc0b0ec25be8954](https://github.com/bsorrentino/langgraph4j/commit/cc0b0ec25be89549e082bf212f539437425b4b67))
+     > Propagate an interrupted generator before evaluating the parent edge. Cover both direct and nested subgraphs so the router only sees the answer supplied on resume.
+
+ -  **core**  parse YAML flow sequences in skill front matter ([06c356df04192d0](https://github.com/bsorrentino/langgraph4j/commit/06c356df04192d07f121653abce1cab9ca0a581e))
+     > &#x60;allowed-tools: [Read, Grep]&#x60; was kept as one string, so getStringList()
+     > returned &quot;[Read&quot; and &quot;Grep]&quot; and no tool name matched. A one line flow
+     > sequence is now read as a list, and quoted items lose their quotes.
+     > Values that are not a valid flow sequence stay as they were.
+
+
+### Refactor
+
+ -  **core**  report every nested parallel branch ([01e7fd7747373ee](https://github.com/bsorrentino/langgraph4j/commit/01e7fd7747373ee2fc0f54b2723b0f0b573f5c89))
+    > Collect the nested parallel branches like the conditional edges check
+ > below and list them all in the error, instead of the first one only.
+
+
+
+### Documentation
+
+ -  **core**  document the nested parallel branches limitation ([39b5a729a710e00](https://github.com/bsorrentino/langgraph4j/commit/39b5a729a710e000b96b3af6e5056a4caf30121a))
+
+ -  **core**  fix releaseThread default and explain empty state history ([4b6d5ec46d36038](https://github.com/bsorrentino/langgraph4j/commit/4b6d5ec46d36038890a35e5450608617cdea887f))
+     > CompileConfig sets releaseThread to true by default, but the CompileConfig
+     > table documented false. Fix the default, describe what releasing the thread
+     > does, and add a note to &quot;Get state history&quot; explaining why the history of a
+     > completed thread is empty unless the graph is compiled with releaseThread(false).
+
+ -  update changelog ([1fd53b5ac8cbb35](https://github.com/bsorrentino/langgraph4j/commit/1fd53b5ac8cbb35945064c50c8706a7d102e4cc5))
+
+
+### ALM
+
+ -  bump to next version 1.9.15 ([b0be2f4076fc462](https://github.com/bsorrentino/langgraph4j/commit/b0be2f4076fc4622c58973389ffb6040272ff344))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([282f059173ca07c](https://github.com/bsorrentino/langgraph4j/commit/282f059173ca07cf0ed06363aaa6e0ae2b2765ce))
+
+
+
+
+
+
 <!-- "name: v1.9.14" is a release tag -->
 
 ## [v1.9.14](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.14) (2026-12-14)
