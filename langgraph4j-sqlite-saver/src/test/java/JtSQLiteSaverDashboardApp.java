@@ -13,7 +13,7 @@ import com.agui.community.core.interrupt.InterruptOutcome;
 import com.agui.community.core.interrupt.Resume;
 import com.agui.community.core.interrupt.ResumeStatus;
 import com.agui.community.core.interrupt.SuccessOutcome;
-import com.agui.json.AGUIJacksonSerializer;
+import com.agui.jackson3.AGUIJacksonSerializer;
 import io.javelit.components.layout.ColumnsComponent;
 import io.javelit.core.Jt;
 import io.javelit.core.JtContainer;

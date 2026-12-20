@@ -1,7 +1,6 @@
 package org.bsc.langgraph4j.agui.sdk;
 
 import com.agui.community.core.event.Event;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -55,7 +54,6 @@ public class AGUISSEController {
      * @param agentId the identifier of the agent to run, as registered in the {@link AGUIAgentRegistry}
      * @param params  the JSON body describing the run request (see {@link AGUIRunAgentInput})
      * @return an SSE response entity carrying the {@link SseEmitter} that will stream the AG-UI events
-     * @throws JsonProcessingException if the request body cannot be parsed
      * @throws IllegalArgumentException if no agent is registered with the given {@code agentId}
      */
     @PostMapping(
@@ -64,7 +62,7 @@ public class AGUISSEController {
     public ResponseEntity<SseEmitter> streamDataWithSseEmitter(
             @PathVariable("agentId") String agentId,
             @RequestBody String params
-    ) throws JsonProcessingException {
+    ) {
 
         final var emitter = new SseEmitter(0L);
         final var parameters = aguiSerializer.deserialize(params, AGUIRunAgentInput.class);

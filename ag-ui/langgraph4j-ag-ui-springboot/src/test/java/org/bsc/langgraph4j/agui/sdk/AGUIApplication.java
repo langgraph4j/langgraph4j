@@ -1,6 +1,6 @@
 package org.bsc.langgraph4j.agui.sdk;
 
-import com.agui.json.AGUIJacksonSerializer;
+import com.agui.jackson3.AGUIJacksonSerializer;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;

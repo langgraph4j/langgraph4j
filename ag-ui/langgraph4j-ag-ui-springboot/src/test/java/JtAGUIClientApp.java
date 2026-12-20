@@ -8,7 +8,7 @@ import com.agui.community.client.HttpAgent;
 import com.agui.community.core.agent.RunAgentInput;
 import com.agui.community.core.event.Event;
 import com.agui.community.core.message.UserMessage;
-import com.agui.json.AGUIJacksonSerializer;
+import com.agui.jackson3.AGUIJacksonSerializer;
 import io.javelit.core.Jt;
 import io.javelit.core.Server;
 import org.bsc.javelit.JtSpinner;

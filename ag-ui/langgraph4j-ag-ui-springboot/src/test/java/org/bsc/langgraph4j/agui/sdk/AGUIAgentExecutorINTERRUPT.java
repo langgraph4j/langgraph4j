@@ -7,7 +7,7 @@ import com.agui.community.core.event.ToolCallChunkEvent;
 import com.agui.community.core.interrupt.Interrupt;
 import com.agui.community.core.interrupt.InterruptOutcome;
 import com.agui.community.core.interrupt.SuccessOutcome;
-import com.agui.json.AGUIJacksonSerializer;
+import com.agui.jackson3.AGUIJacksonSerializer;
 import org.bsc.langgraph4j.*;
 import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.agent.AgentEx;

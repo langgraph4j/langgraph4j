@@ -1,6 +1,6 @@
 package org.bsc.langgraph4j.checkpoint.agui;
 
-import com.agui.json.AGUIJacksonSerializer;
+import com.agui.jackson3.AGUIJacksonSerializer;
 import org.bsc.langgraph4j.agui.sdk.AGUIAgentRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

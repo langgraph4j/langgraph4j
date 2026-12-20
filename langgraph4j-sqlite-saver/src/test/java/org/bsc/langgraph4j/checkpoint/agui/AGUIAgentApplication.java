@@ -1,6 +1,5 @@
 package org.bsc.langgraph4j.checkpoint.agui;
 
-import com.agui.json.AGUIJacksonSerializer;
 import org.bsc.langgraph4j.agui.sdk.AGUIAgentRegistry;
 import org.bsc.langgraph4j.agui.sdk.AGUISSEController;
 import org.springframework.boot.SpringApplication;
