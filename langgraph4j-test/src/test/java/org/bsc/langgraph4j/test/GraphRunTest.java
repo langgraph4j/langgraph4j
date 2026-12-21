@@ -1,11 +1,18 @@
 package org.bsc.langgraph4j.test;
 
+import org.bsc.async.AsyncGenerator;
+import org.bsc.async.v5.AsyncGeneratorFlow;
 import org.bsc.langgraph4j.CompiledGraph;
+import org.bsc.langgraph4j.NodeOutput;
 import org.bsc.langgraph4j.StateGraph;
 import org.bsc.langgraph4j.action.AsyncNodeAction;
+import org.bsc.langgraph4j.action.AsyncNodeActionWithConfig;
+import org.bsc.langgraph4j.streaming.StreamingOutput;
+import org.bsc.langgraph4j.utils.TryConsumer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -104,5 +111,40 @@ public class GraphRunTest {
                 .compile();
 
         GraphRun.of(graph).invoke(Map.of()).assertVisitedExactly(START, "async", END);
+    }
+
+    private static AsyncNodeActionWithConfig<AgentState> streamingModel(int chunks) {
+        return (state, config) -> {
+            var partialState = new HashMap<String, Object>();
+            partialState.put("content", AsyncGeneratorFlow.<NodeOutput<AgentState>>create(TryConsumer.Try($1 -> {
+                for (int i = 0; i < chunks; i++) {
+                    $1.dispatchSync(AsyncGenerator.Data.of(new StreamingOutput<>("token" + i, "model", state, null)));
+                }
+                $1.dispatchSync(AsyncGenerator.Data.done(Map.of("answer", "42")));
+            })));
+            return completedFuture(partialState);
+        };
+    }
+
+    private static CompiledGraph<AgentState> streaming() throws Exception {
+        return new StateGraph<>(AgentState::new)
+                .addNode("model", streamingModel(3))
+                .addEdge(START, "model")
+                .addEdge("model", END)
+                .compile();
+    }
+
+    @Test
+    void a_streaming_node_is_recorded_once_whatever_the_number_of_chunks() throws Exception {
+        GraphRun.of(streaming()).invoke(Map.of())
+                .assertVisitedExactly(START, "model", END)
+                .assertEndedWith("model");
+    }
+
+    @Test
+    void the_chunks_of_a_streaming_node_do_not_look_like_a_loop() throws Exception {
+        GraphRun<AgentState> run = GraphRun.of(streaming()).invoke(Map.of());
+
+        assertThrows(AssertionError.class, () -> run.assertVisitedInOrder("model", "model"));
     }
 }
