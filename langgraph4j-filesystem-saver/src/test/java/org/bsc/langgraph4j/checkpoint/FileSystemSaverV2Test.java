@@ -9,7 +9,9 @@ import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.StateSnapshot;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -449,6 +451,39 @@ class FileSystemSaverV2Test implements LG4JLoggable {
         }
         finally {
             saver.release( runnableConfig );
+        }
+    }
+
+    // Arabic/Persian default locales render %d with non-ASCII digits; release filenames must stay ASCII
+    // so that lastVersion() can find them again and a second release does not overwrite the first
+    @ParameterizedTest
+    @ValueSource(strings = {"ar-EG", "ar-SA", "fa-IR"})
+    void releaseVersionsAreAsciiUnderNonLatinDefaultLocale(String languageTag, @TempDir java.nio.file.Path dir) throws Exception {
+        final var previous = java.util.Locale.getDefault();
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag(languageTag));
+        try {
+            final var config = RunnableConfig.builder().threadId("thread-locale").build();
+            final var saver = new FileSystemSaverV2(dir, StateSerializerEnum.JSON.value);
+
+            for (int release = 1; release <= 2; release++) {
+                saver.put(config, Checkpoint.builder()
+                        .id("cp" + release)
+                        .nodeId("node1")
+                        .nextNodeId("node2")
+                        .state(new org.bsc.langgraph4j.state.AgentState(Map.of()))
+                        .build());
+                final var tag = saver.release(config);
+                assertEquals(release, tag.version().orElseThrow());
+            }
+
+            final var released = dir.resolve("released");
+            for (int version = 1; version <= 2; version++) {
+                final var name = "thread-thread-locale-v" + version + ".json";
+                assertTrue(java.nio.file.Files.exists(released.resolve(name)), name);
+            }
+            assertEquals("cp1", saver.tag(config, 1).orElseThrow().lastCheckpoint().orElseThrow().id());
+        } finally {
+            java.util.Locale.setDefault(previous);
         }
     }
 
