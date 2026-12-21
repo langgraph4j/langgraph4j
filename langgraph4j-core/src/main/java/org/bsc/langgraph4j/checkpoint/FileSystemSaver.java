@@ -177,7 +177,8 @@ public class FileSystemSaver extends AbstractCheckpointSaver implements LG4JLogg
             Files.createDirectory(releasedPath);
         }
 
-        var releasedFilename = "%s-v%d%s".formatted( baseName(config), ++lastVersion, extension);
+        // Locale.ROOT: the default locale can render %d with non-ASCII digits, which lastVersion() cannot parse back
+        var releasedFilename = String.format(Locale.ROOT, "%s-v%d%s", baseName(config), ++lastVersion, extension);
 
         releasedPath = releasedPath.resolve(releasedFilename);
 
@@ -230,7 +231,7 @@ public class FileSystemSaver extends AbstractCheckpointSaver implements LG4JLogg
         }
 
 
-        final var backupFilename = "%s-v%d%s".formatted( baseName(threadId), version$, extension);
+        final var backupFilename = String.format(Locale.ROOT, "%s-v%d%s", baseName(threadId), version$, extension);
 
         releasedPath = releasedPath.resolve(backupFilename);
 
