@@ -276,7 +276,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                 .checkPointId(branchCheckpoint.id())
                 .nextNode(nextNodeId);
 
-        if (stateGraph.nodes.isSubgraphNode(branchCheckpoint.nextNodeId())) {
+        if (nodes.get(branchCheckpoint.nextNodeId()) instanceof SubCompiledGraphNodeAction<State> action
+                && shouldResumeSubgraph(action, branchCheckpoint, config)) {
             runnableConfigBuilder.putMetadata(RunnableConfig.SUBGRAPH_RESUME_UPDATE_DATA, values);
         }
 
@@ -393,6 +394,22 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         }
         return (compileConfig.interruptBeforeEdge() && Objects.equals(nodeId, INTERRUPT_AFTER)) ||
                 compileConfig.interruptsAfter().contains(nodeId);
+    }
+
+    private boolean shouldResumeSubgraph(SubCompiledGraphNodeAction<State> action, Checkpoint checkpoint,
+                                         RunnableConfig config) {
+        // The same parent checkpoint can precede entry or an interruption inside the child.
+        if (!shouldInterruptBefore(action.nodeId(), checkpoint.nodeId())
+                && !shouldInterruptAfter(checkpoint.nodeId(), action.nodeId())) {
+            return true;
+        }
+        return action.subGraph().compileConfig.checkpointSaver()
+                .flatMap(saver -> saver.get(RunnableConfig.builder(config)
+                        .threadId(action.subGraphThreadId(config))
+                        .checkPointId(null)
+                        .build()))
+                .filter(child -> !END.equals(child.nextNodeId()))
+                .isPresent();
     }
 
     Map<String, Object> initialStateFromSchema() {
@@ -655,7 +672,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                 context = new Context(startCheckpoint);
 
                 final var startCheckpointNextNodeAction = nodes.get(startCheckpoint.nextNodeId());
-                if (startCheckpointNextNodeAction instanceof SubCompiledGraphNodeAction<State> action) {
+                if (startCheckpointNextNodeAction instanceof SubCompiledGraphNodeAction<State> action
+                        && shouldResumeSubgraph(action, startCheckpoint, config)) {
 
                     // RESUME FORM SUBGRAPH DETECTED
                     final var resumeUpdateData = optionalResumeUpdateData
