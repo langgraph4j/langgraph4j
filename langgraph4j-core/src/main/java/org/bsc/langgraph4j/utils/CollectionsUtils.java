@@ -3,7 +3,6 @@ package org.bsc.langgraph4j.utils;
 import java.util.*;
 import java.util.function.BinaryOperator;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.unmodifiableMap;
@@ -88,8 +87,7 @@ public final class CollectionsUtils {
             return requireNonNull(map2, "map2 cannot be null");
         }
 
-        return Stream.concat(map1.entrySet().stream(), map2.entrySet().stream() )
-                .collect( Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+        return merge(map1, map2, null);
     }
 
     /**
@@ -111,12 +109,29 @@ public final class CollectionsUtils {
             return requireNonNull(map2, "map2 cannot be null");
         }
 
-        return Stream.concat(map1.entrySet().stream(), map2.entrySet().stream())
-                .collect(Collectors.toUnmodifiableMap(
-                        Map.Entry::getKey,
-                        Map.Entry::getValue,
-                        requireNonNull(mergeFunction, "mergeFunction cannot be null")
-                ));
+        return merge(map1, map2, requireNonNull(mergeFunction, "mergeFunction cannot be null"));
+    }
+
+    /**
+     * Merges two maps, keeping {@code null} values: a {@code null} value in a state update
+     * resets the channel, so it must survive the merge.
+     * When {@code mergeFunction} is {@code null}, a duplicate key is an error.
+     */
+    private static <K, V> Map<K, V> merge(Map<K, V> map1, Map<K, V> map2, BinaryOperator<V> mergeFunction) {
+        final var result = new LinkedHashMap<K, V>(map1);
+        for (var entry : map2.entrySet()) {
+            final var key = entry.getKey();
+            final var value = entry.getValue();
+            if (!result.containsKey(key)) {
+                result.put(key, value);
+            } else if (mergeFunction != null) {
+                result.put(key, mergeFunction.apply(result.get(key), value));
+            } else {
+                throw new IllegalStateException(String.format(
+                        "Duplicate key %s (attempted merging values %s and %s)", key, result.get(key), value));
+            }
+        }
+        return unmodifiableMap(result);
     }
 
     /**
