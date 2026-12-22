@@ -31,11 +31,6 @@ public record SubCompiledGraphNodeAction<State extends AgentState>(
         CompiledGraph<State> subGraph
 ) implements SubGraphNodeAction<State> {
 
-    /** Returns the child checkpoint thread for a parent configuration. */
-    public String subGraphThreadId(RunnableConfig config) {
-        return "%s_%s".formatted(config.threadId().orElse(BaseCheckpointSaver.THREAD_ID_DEFAULT), subGraphId());
-    }
-
     /**
      * Executes the given graph with the provided state and configuration.
      *
@@ -68,7 +63,9 @@ public record SubCompiledGraphNodeAction<State extends AgentState>(
             }
 
             subGraphRunnableConfig = subGraphRunnableConfigBuilder
-                    .threadId(subGraphThreadId(config))
+                    .threadId( "%s_%s".formatted(
+                            config.threadId().orElse(BaseCheckpointSaver.THREAD_ID_DEFAULT),
+                            subGraphId()))
                     .build();
 
             parentSaver.get().putSubGraphSaver( config, subGraphRunnableConfig, subGraphSaver.get() );

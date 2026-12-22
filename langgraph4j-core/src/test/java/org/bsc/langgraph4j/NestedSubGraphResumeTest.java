@@ -112,6 +112,26 @@ class NestedSubGraphResumeTest {
         assertEquals(List.of("request", "approved"), resumedWith.get().messages());
     }
 
+    @Test
+    void newRunDoesNotResumeAnAbandonedChildOnTheSameThread() throws Exception {
+        var app = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("setup", node_async(state -> Map.of()))
+                .addNode("child", buildGraph(0))
+                .addEdge(START, "setup")
+                .addEdge("setup", "child")
+                .addEdge("child", END)
+                .compile(CompileConfig.builder().checkpointSaver(saver).interruptBefore("child").build());
+
+        runUntilInterruption(app, Map.of("answer", "old"));
+        assertTrue(app.invokeSync(GraphInput.resume(), app.updateState(config, Map.of())).isInterruptionMetadata());
+
+        runUntilInterruption(app, Map.of("answer", "new"));
+        assertTrue(app.invokeSync(GraphInput.resume(), app.updateState(config, Map.of())).isInterruptionMetadata());
+        assertNull(resumedWith.get());
+        assertTrue(app.invokeSync(GraphInput.resume(), config).isStateData());
+        assertEquals("new", resumedWith.get().answer());
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void resumeBeforeThenInsideSubgraph(boolean interruptBeforeChild) throws Exception {
