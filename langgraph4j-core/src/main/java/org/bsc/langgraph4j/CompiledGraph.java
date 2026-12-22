@@ -1033,14 +1033,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         }
                     }
 
-                    if (END.equals(context.nextNodeId())) {
-                        context.reset();
-                        $1.dispatchAsync(
-                                AsyncGenerator.Data.of(buildNodeOutput(END, config)));
-                        continue;
-                    }
-
-                    // CHECK ON PREVIOUS NODE
+                    // CHECK ON PREVIOUS NODE (also when it routes to END)
                     if (shouldInterruptAfter(context.currentNodeId(), context.nextNodeId())) {
                         final var interruptionMetadata = InterruptionMetadata.builder(
                                         context.currentNodeId(),
@@ -1055,6 +1048,13 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.done(interruptionMetadata));
                         break;
+                    }
+
+                    if (END.equals(context.nextNodeId())) {
+                        context.reset();
+                        $1.dispatchAsync(
+                                AsyncGenerator.Data.of(buildNodeOutput(END, config)));
+                        continue;
                     }
 
                     if (shouldInterruptBefore(context.nextNodeId(), context.currentNodeId())) {
