@@ -355,6 +355,56 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
 
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
+    void interruptAfterNodeRoutingToEnd(CheckpointSaverEnum saverEnum) throws Exception {
+        var saver = saverEnum.saver();
+        var config = RunnableConfig.builder().threadId("interrupt-after-to-end").build();
+
+        try {
+            var workflow = new StateGraph<>(State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+                    .addNode("review", CustomNodeAction.of("review"))
+                    .addNode("revise", CustomNodeAction.of("revise"))
+                    .addEdge(START, "review")
+                    .addConditionalEdges("review",
+                            edge_async(state -> state.messages().contains("approve") ? END : "revise"),
+                            EdgeMappings.builder().to("revise").toEND().build())
+                    .addEdge("revise", "review")
+                    .compile(CompileConfig.builder()
+                            .checkpointSaver(saver)
+                            .interruptAfter("review")
+                            .build());
+
+            var generator = workflow.stream(GraphInput.args(Map.of("messages", "approve")), config);
+            var steps = generator.reduce(new ArrayList<String>(), (nodes, output) -> {
+                nodes.add(output.node());
+                return nodes;
+            }).join();
+            assertEquals(List.of(START, "review"), steps);
+
+            var result = GraphResult.from(generator);
+            assertTrue(result.isInterruptionMetadata());
+            assertEquals("review", result.asInterruptionMetadata().nodeId());
+
+            var interrupted = workflow.getState(config);
+            assertEquals(END, interrupted.nextNodeId());
+            assertEquals(List.of("approve", "review"), interrupted.state().messages());
+
+            generator = workflow.stream(GraphInput.resume(), config);
+            steps = generator.reduce(new ArrayList<String>(), (nodes, output) -> {
+                nodes.add(output.node());
+                return nodes;
+            }).join();
+            assertEquals(List.of(END), steps);
+
+            result = GraphResult.from(generator);
+            assertTrue(result.isStateData());
+            assertEquals(List.of("approve", "review"), result.<State>asState().messages());
+        } finally {
+            saver.release(config);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource( CheckpointSaverEnum.class )
     void dynamicInterruption( CheckpointSaverEnum saverEnum ) throws Exception {
 
         var workflow = new StateGraph<>( State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
