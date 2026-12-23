@@ -355,6 +355,72 @@ public class LG4JInterruptionTest implements LG4JTestUtil{
 
     @ParameterizedTest
     @EnumSource( CheckpointSaverEnum.class )
+    void interruptAfterNodeRoutingToEndAppliesOutputMapperOnce(CheckpointSaverEnum saverEnum) throws Exception {
+        var saver = saverEnum.saver();
+        var config = RunnableConfig.builder().threadId("interrupt-after-to-end-output-mapper").build();
+
+        try {
+            var workflow = new StateGraph<>(State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+                    .withOutputMapper(data -> Map.of("summary", "S(" + data.get("messages") + ")"))
+                    .addNode("review", CustomNodeAction.of("review"))
+                    .addEdge(START, "review")
+                    .addEdge("review", END)
+                    .compile(CompileConfig.builder()
+                            .checkpointSaver(saver)
+                            .interruptAfter("review")
+                            .build());
+
+            var input = GraphInput.args(Map.of("messages", "in"));
+            assertTrue(workflow.invokeSync(input, config).isInterruptionMetadata());
+            assertEquals(List.of("in", "review"), workflow.getState(config).state().messages());
+
+            var result = workflow.invokeSync(GraphInput.resume(), config);
+            assertTrue(result.isStateData());
+            assertEquals("S([in, review])", result.<State>asState().data().get("summary"));
+        } finally {
+            saver.release(config);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"MEMORY, true", "MEMORY, false", "FILE_SYSTEM_JSON, true", "FILE_SYSTEM_JSON, false"})
+    void interruptAfterNodeRoutingToEndSavesResumeData(CheckpointSaverEnum saverEnum, boolean releaseThread) throws Exception {
+        var saver = saverEnum.saver();
+        var config = RunnableConfig.builder().threadId("interrupt-after-to-end-resume-data").build();
+
+        try {
+            var workflow = new StateGraph<>(State.SCHEMA, StateSerializerEnum.JSON.stateSerializer)
+                    .addNode("review", CustomNodeAction.of("review"))
+                    .addEdge(START, "review")
+                    .addEdge("review", END)
+                    .compile(CompileConfig.builder()
+                            .checkpointSaver(saver)
+                            .interruptAfter("review")
+                            .releaseThread(releaseThread)
+                            .build());
+
+            assertTrue(workflow.invokeSync(GraphInput.args(Map.of("messages", "in")), config).isInterruptionMetadata());
+
+            var resumed = workflow.stream(GraphInput.resume(Map.of("messages", "edit")), config);
+            resumed.forEach(output -> {});
+            var result = GraphResult.from(resumed);
+            var expectedMessages = List.of("in", "review", "edit");
+
+            var checkpoints = releaseThread ? result.asCheckpointSaverTag().checkpoints() : saver.list(config);
+            var completed = checkpoints.iterator().next();
+            assertEquals(END, completed.nextNodeId());
+            assertEquals(expectedMessages, completed.state().get("messages"));
+            if (!releaseThread) {
+                assertEquals(expectedMessages, result.<State>asState().messages());
+                assertEquals(expectedMessages, workflow.getState(config).state().messages());
+            }
+        } finally {
+            saver.release(config);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource( CheckpointSaverEnum.class )
     void interruptAfterNodeRoutingToEnd(CheckpointSaverEnum saverEnum) throws Exception {
         var saver = saverEnum.saver();
         var config = RunnableConfig.builder().threadId("interrupt-after-to-end").build();
