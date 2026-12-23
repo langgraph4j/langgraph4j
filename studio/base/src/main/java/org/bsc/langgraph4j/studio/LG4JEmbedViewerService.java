@@ -122,7 +122,7 @@ public final class LG4JEmbedViewerService implements LG4JLoggable {
 
             try (final AsyncGeneratorFlow.Generator<? extends NodeOutput<? extends AgentState>> generator = AsyncGeneratorFlow.builder()
                     .processor(processor)
-                    .executor(ForkJoinPool.commonPool())
+                    .emitterExecutor(ForkJoinPool.commonPool())
                     .build()) {
                 generator.forEachAsync(s -> {
                             try {
