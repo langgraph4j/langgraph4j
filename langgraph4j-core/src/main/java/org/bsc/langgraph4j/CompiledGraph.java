@@ -697,7 +697,10 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         private Optional<Checkpoint> addCheckpoint(RunnableConfig config, String nodeId, Map<String, Object> state, String nextNodeId) throws Exception {
             if (compileConfig.checkpointSaver().isPresent()) {
 
-                final var filteredState = (END.equals(nextNodeId)) ? mapOutput(state) : state;
+                // Keep the full state when the run pauses after this node, the output is mapped once the run ends
+                final var filteredState = END.equals(nextNodeId) && !shouldInterruptAfter(context.currentNodeId(), nextNodeId)
+                        ? mapOutput(state)
+                        : state;
 
                 final var cp = Checkpoint.builder()
                         .nodeId(nodeId)
@@ -1026,11 +1029,12 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         context.setNextNodeId(nextNodeCommand.gotoNode());
                         context.setCurrentState(nextNodeCommand.update());
                         context.setCurrentNodeId(null);
+                    }
 
-                        if (END.equals(context.nextNodeId())) {
-                            // No subsequent node will save the state produced by the resumed edge.
-                            addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
-                        }
+                    if (resumeFrom.isPresent() && END.equals(context.nextNodeId())
+                            && compileConfig.interruptsAfter().contains(resumeFrom.get())) {
+                        // No subsequent node will save the resumed state.
+                        addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
                     }
 
                     // CHECK ON PREVIOUS NODE (also when it routes to END)
