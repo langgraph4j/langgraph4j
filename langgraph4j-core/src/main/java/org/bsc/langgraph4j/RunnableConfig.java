@@ -36,6 +36,7 @@ public final class RunnableConfig implements HasMetadata {
         private CompiledGraph.StreamMode streamMode = CompiledGraph.StreamMode.VALUES;
         private Integer recursionLimit;
         private Executor emitterExecutor;
+        private Executor iteratorExecutor;
 
         /**
          * Constructs a new instance of the {@link Builder} with default configuration settings.
@@ -146,6 +147,11 @@ public final class RunnableConfig implements HasMetadata {
             return this;
         }
 
+        public Builder iteratorExecutor(Executor iteratorExecutor) {
+            this.iteratorExecutor = requireNonNull(iteratorExecutor, "iteratorExecutor cannot be null!");
+            return this;
+        }
+
         /**
          * Adds a custom {@link Executor} for a specific parallel node.
          * <p>
@@ -233,6 +239,7 @@ public final class RunnableConfig implements HasMetadata {
     private final CompiledGraph.StreamMode streamMode;
     private final Integer recursionLimit;
     private final Executor emitterExecutor;
+    private final Executor iteratorExecutor;
     private final Map<String, Object> metadata;
 
     private RunnableConfig() {
@@ -242,6 +249,7 @@ public final class RunnableConfig implements HasMetadata {
         this.streamMode = CompiledGraph.StreamMode.VALUES;
         this.recursionLimit = null;
         this.emitterExecutor = null;
+        this.iteratorExecutor = null;
         this.metadata = null;
     }
 
@@ -257,6 +265,7 @@ public final class RunnableConfig implements HasMetadata {
         this.streamMode = builder.streamMode;
         this.recursionLimit = builder.recursionLimit;
         this.emitterExecutor = builder.emitterExecutor;
+        this.iteratorExecutor = builder.iteratorExecutor;
         this.metadata = builder.metadata();
     }
 
@@ -286,6 +295,10 @@ public final class RunnableConfig implements HasMetadata {
      */
     public Optional<Executor> emitterExecutor() {
         return ofNullable(emitterExecutor);
+    }
+
+    public Optional<Executor> iteratorExecutor() {
+        return ofNullable(iteratorExecutor);
     }
 
     /**
