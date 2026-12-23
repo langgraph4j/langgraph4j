@@ -287,4 +287,35 @@ public class JacksonSerializationTest {
         assertEquals( imageContent.detailLevel(), newImageContent.detailLevel() );
 
     }
+
+    @Test
+    public void UserMessageImageUrlSerializerTest() throws Exception {
+
+        final var imageContent = ImageContent.from("https://example.com/image.png");
+
+        var userMessage = UserMessage.builder()
+                .addContent( new TextContent("query text") )
+                .addContent( imageContent )
+                .build();
+
+        var serializer = new LC4jJacksonStateSerializer<>(State::new);
+
+        var state = new State( Map.of(
+                "messages", List.of(userMessage) )
+        );
+
+        var jsonString = serializer.writeDataAsString( state.data() );
+
+        var newState = serializer.readDataFromString( jsonString );
+
+        assertEquals( 1, newState.messages().size());
+        var newUserMessage = assertInstanceOf( UserMessage.class, newState.messages().get( 0 ) );
+        assertEquals( 2, newUserMessage.contents().size() );
+        var newImageContent = assertInstanceOf( ImageContent.class, newUserMessage.contents().get(1) );
+        assertEquals( imageContent.image().url(), newImageContent.image().url() );
+        assertNull( newImageContent.image().mimeType() );
+        assertNull( newImageContent.image().base64Data() );
+        assertEquals( imageContent.detailLevel(), newImageContent.detailLevel() );
+
+    }
 }

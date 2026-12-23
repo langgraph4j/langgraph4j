@@ -146,6 +146,45 @@ public class SerializationTest {
     }
 
     @Test
+    public void UserMessageImageUrlSerializerTest() throws Exception {
+
+        final var imageContent = ImageContent.from("https://example.com/image.png");
+
+        var userMessage = UserMessage.builder()
+                .addContent( TextContent.from("query text") )
+                .addContent( imageContent )
+                .build();
+
+        var serializer = new LC4jStateSerializer<>(State::new);
+
+        var state = new State( Map.of(
+                "messages", List.of(userMessage) )
+        );
+
+        try(var baos = new ByteArrayOutputStream(); var out = new ObjectOutputStream(baos) ) {
+
+            serializer.write(state, out);
+
+            try( var in = new ObjectInputStream( new ByteArrayInputStream(baos.toByteArray() )) ) {
+
+                var newState = serializer.read( in );
+
+                assertEquals( 1, newState.messages().size());
+                var newUserMessage = assertInstanceOf( UserMessage.class, newState.messages().get( 0 ) );
+                assertEquals( 2, newUserMessage.contents().size() );
+                var newImageContent = assertInstanceOf( ImageContent.class, newUserMessage.contents().get(1) );
+                assertEquals( imageContent.image().url(), newImageContent.image().url() );
+                assertNull( newImageContent.image().mimeType() );
+                assertNull( newImageContent.image().base64Data() );
+                assertEquals( imageContent.detailLevel(), newImageContent.detailLevel() );
+
+            }
+
+        }
+
+    }
+
+    @Test
     public void AiMessageTextAndToolExecutionRequestsSerializerTest() throws Exception {
 
         var aiMessage = AiMessage.builder()
