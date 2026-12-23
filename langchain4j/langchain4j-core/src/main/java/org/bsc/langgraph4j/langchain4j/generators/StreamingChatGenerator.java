@@ -139,7 +139,7 @@ public class StreamingChatGenerator<State extends AgentState> implements AsyncGe
 
         this.delegate = AsyncGeneratorFlow.builder()
                             .processor(processor)
-                            .executor(Runnable::run)
+                            .emitterExecutor(Runnable::run)
                             .build();
 
         this.handler = new StreamingChatResponseHandler() {
