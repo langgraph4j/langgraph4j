@@ -425,7 +425,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         requireNonNull(config, "config cannot be null");
 
         final var builder = AsyncGeneratorFlow.builder();
-        config.emitterExecutor().ifPresent(builder::executor);
+        config.emitterExecutor().ifPresent(builder::emitterExecutor);
+        config.iteratorExecutor().ifPresent(builder::iteratorExecutor);
         config.metadata(RunnableConfig.CUSTOM_DISPATCHER, new TypeRef<Dispatcher<State, NodeOutput<State>>>() {
                 })
                 .ifPresent(parent -> builder.cancelledBy(parent.delegate));
