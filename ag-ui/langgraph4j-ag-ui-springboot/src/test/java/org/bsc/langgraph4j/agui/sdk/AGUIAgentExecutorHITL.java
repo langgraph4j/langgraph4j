@@ -31,7 +31,6 @@ public class AGUIAgentExecutorHITL extends AGUIAgentBase {
     protected CompiledGraph<? extends AgentState> newGraph() throws Exception {
         var agent = AgentExecutorEx.builder()
                 .chatModel(AiModel.OLLAMA.chatModel("qwen3.5"))
-                .emitStreamingEnd(true)
                 .streaming(true)
                 .toolsFromObject(new Tools())
                 .approvalOn("sendEmail",
