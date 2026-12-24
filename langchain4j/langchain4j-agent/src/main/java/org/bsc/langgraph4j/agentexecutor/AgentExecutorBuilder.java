@@ -18,7 +18,6 @@ public abstract class AgentExecutorBuilder<State extends MessagesState<ChatMessa
     SystemMessage systemMessage;
     ResponseFormat responseFormat;
     ConversationContextPolicy<ChatMessage> conversationContextPolicy;
-    boolean emitStreamingOutputEnd;
 
     @SuppressWarnings("unchecked")
     protected B result() {
@@ -40,14 +39,6 @@ public abstract class AgentExecutorBuilder<State extends MessagesState<ChatMessa
     public B chatModel( StreamingChatModel streamingChatModel ) {
         if( this.streamingChatModel == null ) {
             this.streamingChatModel = streamingChatModel;
-            this.emitStreamingOutputEnd = false;
-        }
-        return result();
-    }
-    public B chatModel( StreamingChatModel streamingChatModel, boolean emitStreamingOutputEnd ) {
-        if( this.streamingChatModel == null ) {
-            this.streamingChatModel = streamingChatModel;
-            this.emitStreamingOutputEnd = emitStreamingOutputEnd;
         }
         return result();
     }
