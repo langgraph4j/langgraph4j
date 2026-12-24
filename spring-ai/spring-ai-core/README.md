@@ -30,11 +30,10 @@ var generator = StreamingChatGenerator.<MyState>builder()
         .startingNode("agent")
         .startingState(state)
         .mapResult(response -> Map.of("messages", response.getResult().getOutput()))
-        .emitStreamingOutputEnd(true)
         .build(chatService.streamingExecute(messages));
 ```
 
-This is the adapter used by the Spring AI agent builders when `streaming(true)` is enabled.
+The adapter emits a `StreamingOutputEnd` event when the response stream completes. It is also used by the Spring AI agent builders when `streaming(true)` is enabled.
 
 ### Execute Spring AI tool callbacks
 
