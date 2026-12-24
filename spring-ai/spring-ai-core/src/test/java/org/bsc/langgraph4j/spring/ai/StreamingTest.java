@@ -79,7 +79,8 @@ public class StreamingTest {
                 final var chunk = streamingOutput.chunk();
 
                 System.out.printf("Actual output time: %s, chunk: %s%n", date, chunk);
-                assertTrue(chunk.startsWith(date));
+                if( !streamingOutput.isStreamingEnd() )
+                    assertTrue(chunk.startsWith(date));
             }
 
         }

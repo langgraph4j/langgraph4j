@@ -187,7 +187,6 @@ public class StreamingTestITest {
                     .chatResponse();
 
             var generator  = StreamingChatGenerator.builder()
-                    .emitStreamingOutputEnd(true)
                     .startingNode("agent")
                     .startingState( state )
                     .mapResult( response -> Map.of( "messages", response.getResult().getOutput()))
@@ -277,7 +276,7 @@ public class StreamingTestITest {
             var generator = StreamingChatGenerator.builder()
                     .startingNode("agent")
                     .startingState(state)
-                    .emitStreamingOutputEnd(true)
+
                     .mapResult(response ->
                             ofNullable( response.getResult() )
                                     .map( result -> Map.<String,Object>of("messages", result.getOutput()))
