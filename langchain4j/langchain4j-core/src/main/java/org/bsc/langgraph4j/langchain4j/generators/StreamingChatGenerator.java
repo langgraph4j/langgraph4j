@@ -65,12 +65,6 @@ public class StreamingChatGenerator<State extends AgentState> implements AsyncGe
         private Function<ChatResponse,  Map<String,Object>> mapResult;
         private String startingNode;
         private State startingState;
-        private boolean emitStreamingOutputEnd;
-
-        public Builder<State> emitStreamingOutputEnd( boolean emitStreamingOutputEnd ) {
-            this.emitStreamingOutputEnd = emitStreamingOutputEnd;
-            return this;
-        }
 
         /**
          * Sets the mapping function for the builder.
@@ -159,16 +153,13 @@ public class StreamingChatGenerator<State extends AgentState> implements AsyncGe
             public void onCompleteResponse(ChatResponse chatResponse) {
                 log.trace("onComplete: {}", chatResponse);
 
-                if( builder.emitStreamingOutputEnd ) {
+                final var output = new StreamingOutputEnd<>(
+                        chatResponse.aiMessage().text(),
+                        builder.startingNode,
+                        builder.startingState,
+                        Metadata.of( chatResponse ) );
 
-                    final var output = new StreamingOutputEnd<>(
-                            chatResponse.aiMessage().text(),
-                            builder.startingNode,
-                            builder.startingState,
-                            Metadata.of( chatResponse ) );
-
-                    processor.dispatcher().dispatchAsync( AsyncGenerator.Data.of(output));
-                }
+                processor.dispatcher().dispatchAsync( AsyncGenerator.Data.of(output));
                 processor.dispatcher().dispatchAsync( AsyncGenerator.Data.done( builder.mapResult.apply(chatResponse) ));
 
             }
