@@ -19,7 +19,6 @@ public class CallModelAction<State extends MessagesState<Message>> implements As
 
     private final ChatService chatService;
     private final boolean streaming;
-    private final boolean emitStreamingOutputEnd;
     private final ConversationContextPolicy<Message> conversationContextPolicy;
 
     public <B extends BaseReactAgentBuilder<?,?>> CallModelAction( B builder ) {
@@ -27,7 +26,6 @@ public class CallModelAction<State extends MessagesState<Message>> implements As
         this.chatService = ofNullable(builder.chatService).orElseGet( () -> new DefaultChatService(builder) );
         this.conversationContextPolicy = builder.conversationContextPolicy;
         this.streaming = builder.streaming;
-        this.emitStreamingOutputEnd = builder.emitStreamingOutputEnd;
 
     }
 
@@ -53,7 +51,6 @@ public class CallModelAction<State extends MessagesState<Message>> implements As
             var flux = chatService.streamingExecute(messages);
 
             var generator = StreamingChatGenerator.builder()
-                    .emitStreamingOutputEnd(emitStreamingOutputEnd)
                     .startingNode("agent")
                     .startingState(state)
                     .mapResult(response -> Map.of("messages", response.getResult().getOutput()))

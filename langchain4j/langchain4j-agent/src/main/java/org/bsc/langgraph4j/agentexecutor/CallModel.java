@@ -31,7 +31,6 @@ public class CallModel<State extends MessagesState<ChatMessage>> implements Asyn
     private final SystemMessage systemMessage;
     private final ConversationContextPolicy<ChatMessage> conversationContextPolicy;
     final ChatRequestParameters parameters;
-    final boolean emitStreamingOutputEnd;
 
     /**
      * Constructs a CallAgent with the specified agent.
@@ -42,7 +41,6 @@ public class CallModel<State extends MessagesState<ChatMessage>> implements Asyn
         this.chatModel = builder.chatModel;
         this.streamingChatModel = builder.streamingChatModel;
         this.conversationContextPolicy = builder.conversationContextPolicy;
-        this.emitStreamingOutputEnd = builder.emitStreamingOutputEnd;
 
         final var candidateSystemMessage = ofNullable( builder.systemMessage )
                 .orElseGet( () -> SystemMessage.from("You are a helpful assistant") );
@@ -139,7 +137,6 @@ public class CallModel<State extends MessagesState<ChatMessage>> implements Asyn
         if( isStreaming() && !config.isRunningInStudio() ) {
 
             var generator = StreamingChatGenerator.<State>builder()
-                    .emitStreamingOutputEnd(emitStreamingOutputEnd)
                     .mapResult( this::mapResult )
                     .startingNode("agent")
                     .startingState( state )

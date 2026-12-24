@@ -24,7 +24,6 @@ public abstract class BaseReactAgentBuilder<B extends BaseReactAgentBuilder<B,St
     protected boolean streaming = false;
     protected final Set<ToolCallback> tools = new HashSet<>();
     protected Map<String, Channel<?>> schema = MessagesState.SCHEMA;
-    protected boolean emitStreamingOutputEnd;
     protected ConversationContextPolicy<Message> conversationContextPolicy;
 
     public BaseReactAgentBuilder() {
@@ -40,7 +39,6 @@ public abstract class BaseReactAgentBuilder<B extends BaseReactAgentBuilder<B,St
             this.tools.addAll(builder.tools);
         }
         this.schema = builder.schema;
-        this.emitStreamingOutputEnd = builder.emitStreamingOutputEnd;
         this.conversationContextPolicy = builder.conversationContextPolicy;
 
     }
@@ -88,24 +86,6 @@ public abstract class BaseReactAgentBuilder<B extends BaseReactAgentBuilder<B,St
      *
      * @param chatModel the chat model to use
      * @param streaming enables/disables streaming mode
-     * @param emitStreamingOutputEnd enables/disables emitting the streaming end output event
-     * @return the current builder instance
-     * @deprecated Use {@link #chatModel(ChatModel)} and configure streaming options with
-     * {@link #streaming(boolean)} and {@link #emitStreamingEnd(boolean)}.
-     */
-    @Deprecated
-    public B chatModel(ChatModel chatModel, boolean streaming, boolean emitStreamingOutputEnd ) {
-        this.chatModel = chatModel;
-        this.streaming = streaming;
-        this.emitStreamingOutputEnd = emitStreamingOutputEnd;
-        return result();
-    }
-
-    /**
-     * Sets the chat model and streaming-related options.
-     *
-     * @param chatModel the chat model to use
-     * @param streaming enables/disables streaming mode
      * @return the current builder instance
      * @deprecated Use {@link #chatModel(ChatModel)} and configure streaming options with
      * {@link #streaming(boolean)}.
@@ -124,11 +104,6 @@ public abstract class BaseReactAgentBuilder<B extends BaseReactAgentBuilder<B,St
 
     public B streaming( boolean streaming ) {
         this.streaming = streaming;
-        return result();
-    }
-
-    public B emitStreamingEnd(boolean emitStreamingOutputEnd ) {
-        this.emitStreamingOutputEnd = emitStreamingOutputEnd;
         return result();
     }
 
