@@ -133,7 +133,6 @@ public class AgentExecutorITest {
         final var agent = AgentExecutor.builder()
                 .chatModel(chatModel)
                 .streaming(call.streaming().active())
-                .emitStreamingEnd(call.streaming().emitStreamingEnd())
                 .toolsFromObject(
                         // FIX for GEMINI MODEL
                         (chatModel instanceof GoogleGenAiChatModel ) ?
@@ -183,7 +182,6 @@ public class AgentExecutorITest {
        final var agent = AgentExecutorEx.builder()
                 .chatModel(chatModel)
                 .streaming(call.streaming().active())
-                .emitStreamingEnd(call.streaming().emitStreamingEnd())
                 .toolsFromObject(
                         // FIX for GEMINI MODEL
                         (chatModel instanceof GoogleGenAiChatModel ) ?
@@ -265,7 +263,6 @@ public class AgentExecutorITest {
         final var agent = AgentExecutorEx.builder()
                 .chatModel(chatModel)
                 .streaming(call.streaming().active())
-                .emitStreamingEnd(call.streaming().emitStreamingEnd())
                 .toolsFromObject(new TestTools()) // Support without providing tools
                 .approvalOn("threadCount", (nodeId, state) ->
                         InterruptionMetadata.builder(nodeId, state)
@@ -339,8 +336,7 @@ public class AgentExecutorITest {
 
         var agentBuilder = AgentExecutorEx.builder()
                 .chatModel(chatModel)
-                .streaming(call.streaming().active())
-                .emitStreamingEnd(call.streaming().emitStreamingEnd());
+                .streaming(call.streaming().active());
 
         // FIX for GEMINI MODEL
         if (chatModel instanceof GoogleGenAiChatModel) {
@@ -388,7 +384,6 @@ public class AgentExecutorITest {
         var agentBuilder = AgentExecutor.builder()
                 .chatModel(chatModel)
                 .streaming(call.streaming().active())
-                .emitStreamingEnd(call.streaming().emitStreamingEnd())
                 ;
 
         // FIX for GEMINI MODEL
