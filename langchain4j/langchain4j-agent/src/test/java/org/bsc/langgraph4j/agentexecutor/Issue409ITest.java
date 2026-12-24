@@ -26,7 +26,7 @@ public class Issue409ITest {
                 AgentExecutorEx.Serializers.JSON.object() );
 
         final var graph = AgentExecutor.builder()
-                .chatModel(model, true)
+                .chatModel(model)
                 .systemMessage(SystemMessage.from("You are my developer assistant" ))
                 //.toolsFromObject(tools)
                 .skills(skills)

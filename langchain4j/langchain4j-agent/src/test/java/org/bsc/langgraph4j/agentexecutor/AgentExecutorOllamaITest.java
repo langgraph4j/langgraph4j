@@ -28,7 +28,7 @@ public class AgentExecutorOllamaITest extends AbstractAgentExecutorTest {
     }
 
     @Override
-    protected StateGraph<AgentExecutor.State> newGraphWithStreaming( AgentExecutor.Serializers serializer, boolean emitStreamingOutputEnd ) throws Exception {
+    protected StateGraph<AgentExecutor.State> newGraphWithStreaming( AgentExecutor.Serializers serializer ) throws Exception {
         final var chatModel = OllamaStreamingChatModel.builder()
                 .modelName( "qwen3.5" )
                 .baseUrl("http://localhost:11434")
@@ -38,7 +38,7 @@ public class AgentExecutorOllamaITest extends AbstractAgentExecutorTest {
 
         return AgentExecutor.builder()
                 .stateSerializer(serializer.object())
-                .chatModel(chatModel, emitStreamingOutputEnd)
+                .chatModel(chatModel)
                 .toolsFromObject(new TestTools())
                 .build();
 

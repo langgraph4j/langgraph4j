@@ -35,7 +35,7 @@ public class AgentExecutorStreamingITest {
 
         return AgentExecutor.builder()
                 .stateSerializer( AgentExecutor.Serializers.JSON.object() )
-                .chatModel(chatLanguageModel, true)
+                .chatModel(chatLanguageModel)
                 .toolsFromObject(new TestTools())
                 .build();
     }

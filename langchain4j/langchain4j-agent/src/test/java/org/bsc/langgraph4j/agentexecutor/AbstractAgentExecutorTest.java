@@ -24,7 +24,7 @@ public abstract class AbstractAgentExecutorTest {
 
     protected abstract  StateGraph<AgentExecutor.State> newGraph( AgentExecutor.Serializers serializer )  throws Exception ;
 
-    protected StateGraph<AgentExecutor.State> newGraphWithStreaming( AgentExecutor.Serializers serializer, boolean emitStreamingOutputEnd )  throws Exception {
+    protected StateGraph<AgentExecutor.State> newGraphWithStreaming( AgentExecutor.Serializers serializer )  throws Exception {
         throw new UnsupportedOperationException();
     }
 
@@ -46,11 +46,10 @@ public abstract class AbstractAgentExecutorTest {
     private List<NodeOutput<AgentExecutor.State>> executeAgentWithStreaming( String prompt,
                                                                              AgentExecutor.Serializers serializer,
                                                                              CompileConfig compileConfig,
-                                                                             RunnableConfig runnableConfig ,
-                                                                             boolean emitStreamingOutputEnd )  throws Exception
+                                                                             RunnableConfig runnableConfig )  throws Exception
     {
 
-        final var graph = newGraphWithStreaming(serializer, emitStreamingOutputEnd).compile( compileConfig );
+        final var graph = newGraphWithStreaming(serializer).compile( compileConfig );
 
         final var iterator = graph.stream(
                     GraphInput.args(Map.of( "messages", UserMessage.from(prompt))),
@@ -70,7 +69,6 @@ public abstract class AbstractAgentExecutorTest {
     enum newGraphEnum {
         GRAPH,
         GRAPH_WITH_STREAMING,
-        GRAPH_WITH_STREAMING_AND_EMIT_OUTPUT_END
         ;
     }
 
@@ -89,9 +87,7 @@ public abstract class AbstractAgentExecutorTest {
             case GRAPH ->
                     executeAgent( prompt, serializer, cConfig, rConfig);
             case GRAPH_WITH_STREAMING ->
-                    executeAgentWithStreaming( prompt, serializer, cConfig, rConfig, false );
-            case GRAPH_WITH_STREAMING_AND_EMIT_OUTPUT_END ->
-                    executeAgentWithStreaming( prompt, serializer, cConfig, rConfig, true );
+                    executeAgentWithStreaming( prompt, serializer, cConfig, rConfig);
         };
 
         assertEquals( 6, steps.size() );
@@ -116,9 +112,7 @@ public abstract class AbstractAgentExecutorTest {
             case GRAPH ->
                     executeAgent( prompt, serializer, cConfig, rConfig);
             case GRAPH_WITH_STREAMING ->
-                    executeAgentWithStreaming( prompt, serializer, cConfig, rConfig, false );
-            case GRAPH_WITH_STREAMING_AND_EMIT_OUTPUT_END ->
-                    executeAgentWithStreaming( prompt, serializer, cConfig, rConfig, true );
+                    executeAgentWithStreaming( prompt, serializer, cConfig, rConfig);
         };
 
         assertEquals( 6, steps.size() );
