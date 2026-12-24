@@ -69,7 +69,9 @@ public class StreamingTest {
             final var chunk = agentStateStreamingOutput.chunk();
 
             System.out.printf("Actual output time: %s, chunk: %s%n", date, chunk);
-            assertTrue( chunk.startsWith(date));
+            if( !agentStateStreamingOutput.isStreamingEnd() ) {
+                assertTrue(chunk.startsWith(date));
+            }
 
         }
 

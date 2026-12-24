@@ -72,7 +72,9 @@ class StreamingChatGeneratorTest {
             if (output instanceof StreamingOutput<?> chunk) {
                 assertEquals("calculation", chunk.node());
                 assertEquals(List.of(QUESTION), output.state().messages());
-                chunks.add(chunk.chunk());
+                if( !chunk.isStreamingEnd() ) {
+                    chunks.add(chunk.chunk());
+                }
                 if (chunks.size() == 1) {
                     // Keep the model open until the consumer actually sees the first token.
                     assertNull(summaryInput.get());
