@@ -357,5 +357,122 @@ class SkillParserTest {
         assertEquals(value, parser.getFrontMatter().values().get("description"));
     }
 
+    private static Map<String, Object> valuesOf(String frontMatter) {
+        return SkillParser.of("---\n" + frontMatter + "---\n# Body\n").getFrontMatter().values();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Draw diagrams.\n  Use this skill when: the user asks\n\n  for a diagram",
+            "\n  Draw diagrams.\n  # comment\n  Use this skill when: the user asks\n\n  for a diagram",
+            "\"Draw diagrams.\n  Use this skill when: the user asks\n\n  for a diagram\"",
+            "\n  'Draw diagrams. Use this skill when: the user asks\n\n  for a diagram'"})
+    void parsesYamlValueWrappedOnMoreLines(String description) {
+        assertEquals(Map.of(
+                "name", "demo-skill",
+                "description", "Draw diagrams. Use this skill when: the user asks\nfor a diagram",
+                "allowed-tools", "Read"), valuesOf("""
+                name: demo-skill
+                description: %s
+                allowed-tools: Read
+                """.formatted(description)));
+    }
+
+    @Test
+    void keepsHashLinesInsideAQuotedValue() {
+        assertEquals(Map.of("description", "Draw diagrams #1 tool"), valuesOf("""
+                description: "Draw diagrams
+                  #1 tool"
+                """));
+    }
+
+    @Test
+    void parsesYamlNestedMapping() {
+        assertEquals(Map.of(
+                "name", "demo-skill",
+                "description", "this is a nested mapping demo",
+                "metadata", Map.of(
+                        "name", "Demo",
+                        "description", "Shown in the catalog",
+                        "tags", List.of("a", "b"),
+                        "author", Map.of("name", "Jane")),
+                "license", "MIT"), valuesOf("""
+                name: demo-skill
+                description: this is a nested mapping demo
+                metadata:
+                  # catalog entry
+                  name: Demo
+                  description: >
+                    Shown in
+                    the catalog
+                  tags:
+                  - a
+                  - b
+
+                  author:
+                    name: Jane
+                license: MIT
+                """));
+    }
+
+    @Test
+    void parsesYamlArrayWithWrappedItemsAndComments() {
+        assertEquals(Map.of(
+                "name", "demo-skill",
+                "allowed-tools", List.of("Read", "Bash(git status:*)", "Write", "Grep"),
+                "license", "MIT"), valuesOf("""
+                name: demo-skill
+                allowed-tools:
+                  # read only
+                  - Read
+
+                  - Bash(git
+                    status:*)
+                  # changes files
+                  - Write
+                  -
+                    Grep
+                license: MIT
+                """));
+    }
+
+    @Test
+    void keepsTheKeysOfAnArrayItemOutOfTheFrontMatter() {
+        final var values = valuesOf("""
+                name: demo-skill
+                servers:
+                  - url: http://localhost
+                    name: local
+                """);
+
+        assertEquals("demo-skill", values.get("name"));
+        assertEquals(2, values.size());
+    }
+
+    @Test
+    void parsesYamlFlowSequenceOnMoreLines() {
+        assertEquals(Map.of("allowed-tools", List.of("Read", "Grep"), "license", "MIT"), valuesOf("""
+                allowed-tools: [Read,
+                  "Grep"]
+                license: MIT
+                """));
+    }
+
+    @Test
+    void parsesIndentedFrontMatter() {
+        assertEquals(Map.of("name", "demo-skill", "description", "line one\nline two", "license", "MIT"), valuesOf("""
+                  name: demo-skill
+                  description: |
+                    line one
+                    line two
+                # a comment: here
+                  license: MIT
+                """));
+    }
+
+    @Test
+    void keepsAValueStartingWithAHash() {
+        assertEquals(Map.of("description", "#1 tool for diagrams"), valuesOf("description: #1 tool for diagrams\n"));
+    }
 
 }
