@@ -45,6 +45,7 @@ import static org.bsc.langgraph4j.utils.FutureUtils.awaitCompletion;
  */
 public final class CompiledGraph<State extends AgentState> implements GraphDefinition<State>, LG4JLoggable {
 
+    private static final String SUBGRAPH_INTERRUPTED = "__SUBGRAPH_INTERRUPTED__";
     private static final String INTERRUPT_AFTER = "__INTERRUPTED__";
 
     /**
@@ -276,7 +277,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                 .checkPointId(branchCheckpoint.id())
                 .nextNode(nextNodeId);
 
-        if (stateGraph.nodes.isSubgraphNode(branchCheckpoint.nextNodeId())) {
+        if (nodes.get(branchCheckpoint.nextNodeId()) instanceof SubCompiledGraphNodeAction<State>
+                && shouldResumeSubgraph(branchCheckpoint)) {
             runnableConfigBuilder.putMetadata(RunnableConfig.SUBGRAPH_RESUME_UPDATE_DATA, values);
         }
 
@@ -393,6 +395,13 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         }
         return (compileConfig.interruptBeforeEdge() && Objects.equals(nodeId, INTERRUPT_AFTER)) ||
                 compileConfig.interruptsAfter().contains(nodeId);
+    }
+
+    private boolean shouldResumeSubgraph(Checkpoint checkpoint) {
+        // A child thread can still hold an unfinished checkpoint from a previous run.
+        return SUBGRAPH_INTERRUPTED.equals(checkpoint.nodeId())
+                || (!shouldInterruptBefore(checkpoint.nextNodeId(), checkpoint.nodeId())
+                    && !shouldInterruptAfter(checkpoint.nodeId(), checkpoint.nextNodeId()));
     }
 
     Map<String, Object> initialStateFromSchema() {
@@ -655,7 +664,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                 context = new Context(startCheckpoint);
 
                 final var startCheckpointNextNodeAction = nodes.get(startCheckpoint.nextNodeId());
-                if (startCheckpointNextNodeAction instanceof SubCompiledGraphNodeAction<State> action) {
+                if (startCheckpointNextNodeAction instanceof SubCompiledGraphNodeAction<State> action
+                        && shouldResumeSubgraph(startCheckpoint)) {
 
                     // RESUME FORM SUBGRAPH DETECTED
                     final var resumeUpdateData = optionalResumeUpdateData
@@ -856,6 +866,9 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                     final var resultFromEmbed = embedResult.get();
                                     // The outgoing edge needs the completed node's state.
                                     if (resultFromEmbed.isCancelled() || resultFromEmbed.isInterruptionMetadata()) {
+                                        if (action instanceof SubCompiledGraphNodeAction<?> && resultFromEmbed.isInterruptionMetadata()) {
+                                            addCheckpoint(config, SUBGRAPH_INTERRUPTED, context.currentState(), nodeId);
+                                        }
                                         log.trace("Execution stopped during embedded generator for nodeId: [{}] result:\n {}",
                                                 nodeId,
                                                 resultFromEmbed);
