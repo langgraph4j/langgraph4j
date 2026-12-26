@@ -5,6 +5,7 @@ import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.Channel;
 import org.bsc.langgraph4j.state.Channels;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -85,6 +86,74 @@ class NestedSubGraphResumeTest {
     private void runUntilInterruption(CompiledGraph<State> app, Map<String, Object> args) {
         assertTrue(app.invokeSync(GraphInput.args(args), config).isInterruptionMetadata());
         assertNull(resumedWith.get());
+    }
+
+    @Test
+    void resumeBeforeSubgraphWithoutChildSaver() throws Exception {
+        var child = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("begin", node_async(state -> {
+                    resumedWith.set(state);
+                    return Map.of();
+                }))
+                .addEdge(START, "begin")
+                .addEdge("begin", END)
+                .compile();
+        var app = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("child", child)
+                .addEdge(START, "child")
+                .addEdge("child", END)
+                .compile(CompileConfig.builder().checkpointSaver(saver).interruptBefore("child").build());
+
+        runUntilInterruption(app, Map.of("messages", List.of("request")));
+        var updated = app.updateState(config, Map.of("messages", "approved"));
+        var result = app.invokeSync(GraphInput.resume(Map.of("answer", "yes")), updated);
+        assertTrue(result.isStateData());
+        assertEquals("yes", resumedWith.get().answer());
+        assertEquals(List.of("request", "approved"), resumedWith.get().messages());
+    }
+
+    @Test
+    void newRunDoesNotResumeAnAbandonedChildOnTheSameThread() throws Exception {
+        var app = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("setup", node_async(state -> Map.of()))
+                .addNode("child", buildGraph(0))
+                .addEdge(START, "setup")
+                .addEdge("setup", "child")
+                .addEdge("child", END)
+                .compile(CompileConfig.builder().checkpointSaver(saver).interruptBefore("child").build());
+
+        runUntilInterruption(app, Map.of("answer", "old"));
+        assertTrue(app.invokeSync(GraphInput.resume(), app.updateState(config, Map.of())).isInterruptionMetadata());
+
+        runUntilInterruption(app, Map.of("answer", "new"));
+        assertTrue(app.invokeSync(GraphInput.resume(), app.updateState(config, Map.of())).isInterruptionMetadata());
+        assertNull(resumedWith.get());
+        assertTrue(app.invokeSync(GraphInput.resume(), config).isStateData());
+        assertEquals("new", resumedWith.get().answer());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void resumeBeforeThenInsideSubgraph(boolean interruptBeforeChild) throws Exception {
+        var parent = CompileConfig.builder().checkpointSaver(saver);
+        var app = new StateGraph<>(State.SCHEMA, State::new)
+                .addNode("setup", node_async(state -> Map.of()))
+                .addNode("child", buildGraph(0))
+                .addEdge(START, "setup")
+                .addEdge("setup", "child")
+                .addEdge("child", END)
+                .compile(interruptBeforeChild ? parent.interruptBefore("child").build()
+                        : parent.interruptAfter("setup").build());
+
+        runUntilInterruption(app, Map.of());
+        var first = app.updateState(config, Map.of("messages", "approved"));
+        assertTrue(app.invokeSync(GraphInput.resume(), first).isInterruptionMetadata());
+        assertNull(resumedWith.get());
+
+        var second = app.updateState(config, Map.of("answer", "yes"));
+        assertTrue(app.invokeSync(GraphInput.resume(), second).isStateData());
+        assertEquals(List.of("approved"), resumedWith.get().messages());
+        assertEquals("yes", resumedWith.get().answer());
     }
 
     @ParameterizedTest
