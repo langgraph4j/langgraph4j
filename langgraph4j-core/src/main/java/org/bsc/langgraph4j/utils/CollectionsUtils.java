@@ -119,6 +119,39 @@ public final class CollectionsUtils {
                 ));
     }
 
+    public static <K, V> Map<K, V> mergeMapAllowingNull( Map<K,V> map1, Map<K,V> map2, BinaryOperator<V> mergeFunction ) {
+        if( map2 == null || map2.isEmpty() ) {
+            return requireNonNull(map1, "map1 cannot be null");
+        }
+        if( map1 == null || map1.isEmpty() ) {
+            return requireNonNull(map2, "map2 cannot be null");
+        }
+
+        return Stream.concat(map1.entrySet().stream(), map2.entrySet().stream() )
+                .reduce( new LinkedHashMap<>(),
+                        (map, entry) -> {
+                            final var key = entry.getKey();
+                            if (map.containsKey(key) ) {
+                                map.put(key, mergeFunction.apply(map.get(key), entry.getValue()));
+                            } else {
+                                map.put(key, entry.getValue());
+                            }
+                            return map;
+                        },
+                        (map1$, map2$) -> {
+                            map1$.putAll(map2$);
+                            return map1$;
+                        }
+                );
+
+    }
+
+    public static <K, V> Map<K, V> mergeMapAllowingNull( Map<K,V> map1, Map<K,V> map2) {
+        return mergeMapAllowingNull(map1, map2, (current, incoming) -> {
+            throw new IllegalStateException("Duplicate value encountered");
+        });
+    }
+
     /**
      * create an entry that accept null value
      *
