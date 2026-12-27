@@ -129,7 +129,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         for (var e : processedData.edges().elements) {
             var targets = e.targets();
             if (targets.size() == 1) {
-                edges.put(e.sourceId(), targets.get(0));
+                edges.put(e.sourceId(), targets.getFirst());
             } else {
                 Supplier<Stream<EdgeValue<State>>> parallelNodeStream = () ->
                         targets.stream().filter(target -> nodes.containsKey(target.id()));
@@ -434,7 +434,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         requireNonNull(config, "config cannot be null");
 
         final var builder = AsyncGeneratorFlow.builder();
-        config.emitterExecutor().ifPresent(builder::executor);
+        config.emitterExecutor().ifPresent(builder::emitterExecutor);
         config.metadata(RunnableConfig.CUSTOM_DISPATCHER, new TypeRef<Dispatcher<State, NodeOutput<State>>>() {
                 })
                 .ifPresent(parent -> builder.cancelledBy(parent.delegate));
@@ -707,7 +707,10 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         private Optional<Checkpoint> addCheckpoint(RunnableConfig config, String nodeId, Map<String, Object> state, String nextNodeId) throws Exception {
             if (compileConfig.checkpointSaver().isPresent()) {
 
-                final var filteredState = (END.equals(nextNodeId)) ? mapOutput(state) : state;
+                // Keep the full state when the run pauses after this node, the output is mapped once the run ends
+                final var filteredState = END.equals(nextNodeId) && !shouldInterruptAfter(context.currentNodeId(), nextNodeId)
+                        ? mapOutput(state)
+                        : state;
 
                 final var cp = Checkpoint.builder()
                         .nodeId(nodeId)
@@ -797,7 +800,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                                             config,
                                                             returnFromEmbed.asStateData())
                                                     // FIX #306: AfterHook sanitize the result. It applies MARK_AS_REMOVAL and other transformations.
-                                                    .thenApply(result -> AgentState.updateState(Map.of(), result, stateGraph.getChannels()))
+                                                    .thenApply(result -> AgentState.updateState(Map.of(), result, stateGraph.channels()))
                                                     .join();
                                         } else {
                                             partialResultAfterHook = returnFromEmbed.asStateData();
@@ -1039,21 +1042,15 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         context.setNextNodeId(nextNodeCommand.gotoNode());
                         context.setCurrentState(nextNodeCommand.update());
                         context.setCurrentNodeId(null);
-
-                        if (END.equals(context.nextNodeId())) {
-                            // No subsequent node will save the state produced by the resumed edge.
-                            addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
-                        }
                     }
 
-                    if (END.equals(context.nextNodeId())) {
-                        context.reset();
-                        $1.dispatchAsync(
-                                AsyncGenerator.Data.of(buildNodeOutput(END, config)));
-                        continue;
+                    if (resumeFrom.isPresent() && END.equals(context.nextNodeId())
+                            && compileConfig.interruptsAfter().contains(resumeFrom.get())) {
+                        // No subsequent node will save the resumed state.
+                        addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
                     }
 
-                    // CHECK ON PREVIOUS NODE
+                    // CHECK ON PREVIOUS NODE (also when it routes to END)
                     if (shouldInterruptAfter(context.currentNodeId(), context.nextNodeId())) {
                         final var interruptionMetadata = InterruptionMetadata.builder(
                                         context.currentNodeId(),
@@ -1064,10 +1061,17 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                             compileConfig.checkpointSaver().get().registerInterruption(config, interruptionMetadata);
                         }
 
-                        log.trace("Execution interrupted with metadata:\n{}\n", interruptionMetadata);
+                        log.trace("Execution interrupted after nodeId: [{}] with metadata:\n{}\n", context.currentNodeId(), interruptionMetadata);
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.done(interruptionMetadata));
                         break;
+                    }
+
+                    if (END.equals(context.nextNodeId())) {
+                        context.reset();
+                        $1.dispatchAsync(
+                                AsyncGenerator.Data.of(buildNodeOutput(END, config)));
+                        continue;
                     }
 
                     if (shouldInterruptBefore(context.nextNodeId(), context.currentNodeId())) {
@@ -1079,7 +1083,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         if (compileConfig.checkpointSaver().isPresent()) {
                             compileConfig.checkpointSaver().get().registerInterruption(config, interruptionMetadata);
                         }
-                        log.trace("Execution interrupted with metadata:\n{}\n", interruptionMetadata);
+                        log.trace("Execution interrupted before nodeId: [{}] with metadata:\n{}\n", context.nextNodeId(), interruptionMetadata);
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.done(interruptionMetadata));
                         break;

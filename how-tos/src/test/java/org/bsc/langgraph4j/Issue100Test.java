@@ -62,7 +62,7 @@ public class Issue100Test {
                 CompileConfig.builder()
                         .interruptAfter("B")
                         .build() );
-        assertEquals( END, result.node() );
+        assertEquals( "B", result.node() );
         assertEquals( "B",result.state().data().get("step") );
 
     }
