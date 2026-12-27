@@ -18,6 +18,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.LinkedList;
+import java.util.Locale;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -313,7 +314,8 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
             Files.createDirectory(releasedPath);
         }
 
-        var releasedFilename = "%s-v%d%s".formatted(baseName(config), ++lastVersion, extension());
+        // Locale.ROOT: the default locale can render %d with non-ASCII digits, which lastVersion() cannot parse back
+        var releasedFilename = String.format(Locale.ROOT, "%s-v%d%s", baseName(config), ++lastVersion, extension());
 
         releasedPath = releasedPath.resolve(releasedFilename);
 
@@ -408,7 +410,7 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
         }
 
 
-        final var backupFilename = "%s-v%d%s".formatted(baseName(threadId), version$, extension());
+        final var backupFilename = String.format(Locale.ROOT, "%s-v%d%s", baseName(threadId), version$, extension());
 
         releasedPath = releasedPath.resolve(backupFilename);
 
