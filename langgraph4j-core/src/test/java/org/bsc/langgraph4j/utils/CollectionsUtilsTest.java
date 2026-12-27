@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.bsc.langgraph4j.utils.CollectionsUtils.mergeMap;
+import static org.bsc.langgraph4j.utils.CollectionsUtils.mergeMapAllowingNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -21,7 +22,7 @@ class CollectionsUtilsTest {
 
     @Test
     void mergeMapKeepsNullValues() {
-        final var merged = mergeMap(mapWithNullValue("a"), Map.of("b", 1));
+        final var merged = mergeMapAllowingNull(mapWithNullValue("a"), Map.of("b", 1));
 
         assertEquals(2, merged.size());
         assertTrue(merged.containsKey("a"));
@@ -32,12 +33,12 @@ class CollectionsUtilsTest {
     @Test
     void mergeMapStillRejectsDuplicateKeys() {
         assertThrows(IllegalStateException.class,
-                () -> mergeMap(mapWithNullValue("a"), Map.of("a", 1, "b", 2)));
+                () -> mergeMapAllowingNull(mapWithNullValue("a"), Map.of("a", 1, "b", 2)));
     }
 
     @Test
     void mergeMapWithMergeFunctionKeepsNullValues() {
-        final var merged = mergeMap(Map.<String, Object>of("a", 1, "b", 2), mapWithNullValue("b"),
+        final var merged = mergeMapAllowingNull(Map.<String, Object>of("a", 1, "b", 2), mapWithNullValue("b"),
                 (current, incoming) -> incoming);
 
         assertEquals(1, merged.get("a"));
