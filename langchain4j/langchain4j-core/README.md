@@ -12,7 +12,7 @@
 <dependency>
     <groupId>org.bsc.langgraph4j</groupId>
     <artifactId>langgraph4j-langchain4j</artifactId>
-    <version>2.0.0-beta3</version>
+    <version>2.0.0-beta4</version>
 </dependency>
 ```
 
