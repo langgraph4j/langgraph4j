@@ -4,7 +4,7 @@
 
 <!-- "name: Unreleased" is a release tag -->
 
-## [Unreleased](https://github.com/bsorrentino/langgraph4j/releases/tag/Unreleased) (2026-12-11)
+## [Unreleased](https://github.com/bsorrentino/langgraph4j/releases/tag/Unreleased) (2026-12-28)
 
 
 
@@ -14,6 +14,151 @@
 
 
 
+
+
+<!-- "name: v2.0.0-beta4" is a release tag -->
+
+## [v2.0.0-beta4](https://github.com/bsorrentino/langgraph4j/releases/tag/v2.0.0-beta4) (2026-12-28)
+
+### Features
+
+ *  merge PR #556 ([1354ff1a81312b3](https://github.com/bsorrentino/langgraph4j/commit/1354ff1a81312b3cc02b1087da7e27ecb122698b))
+
+ *  merge PR #553 ([a101b346b6752c5](https://github.com/bsorrentino/langgraph4j/commit/a101b346b6752c503342dc2719ed5b5d15ae0833))
+
+ *  **RunnableConfig**  add iteratorExecutor support in builder and configuration ([3121c8a02e93776](https://github.com/bsorrentino/langgraph4j/commit/3121c8a02e937769e37753945a30505df4216a86))
+
+ *  **ag-ui**  add new AGUI json module using Jackson3 library ([f56e93abe36aa5e](https://github.com/bsorrentino/langgraph4j/commit/f56e93abe36aa5ef87d0e32e7a286eb1becfdda0))
+     > work on #519
+
+
+### Bug Fixes
+
+ -  merge PR #557 ([01839622b5c9900](https://github.com/bsorrentino/langgraph4j/commit/01839622b5c9900b3603f2fb77bf928b5760e2c0))
+
+ -  merge PR #555 ([6aec732a4ff53c3](https://github.com/bsorrentino/langgraph4j/commit/6aec732a4ff53c36f25e67413fbaed641fcfbdb9))
+
+ -  merge PR #554 ([0463805715d4828](https://github.com/bsorrentino/langgraph4j/commit/0463805715d48287f5b634d4c29e34c676859de9))
+
+ -  merge PR #551 ([e09bdcd85b221d9](https://github.com/bsorrentino/langgraph4j/commit/e09bdcd85b221d9098e49fccc6d6196918781b1f))
+
+ -  merge PR #551 ([09606626fe5c1b1](https://github.com/bsorrentino/langgraph4j/commit/09606626fe5c1b12a648396ad3db22ad10f64f98))
+
+ -  **core**  remove quotes from YAML array items in skill front matter ([20d1caef0d92540](https://github.com/bsorrentino/langgraph4j/commit/20d1caef0d9254077301e14255e4750ce1af7b6d))
+     > A quoted item of a block sequence kept its quote characters, so
+     > &#x60;- &quot;Read&quot;&#x60; gave &#x60;&quot;Read&quot;&#x60; and the tool name did not match.
+
+ -  merge PR #543 ([37fb834f7779f62](https://github.com/bsorrentino/langgraph4j/commit/37fb834f7779f62e453e74beda072849503a0572))
+
+ -  **core**  report nested parallel branches with an explicit compile error ([5e7e6e11b472fac](https://github.com/bsorrentino/langgraph4j/commit/5e7e6e11b472fac6c6b6d913cb67756aa7834c2e))
+     > Compiling a graph where a branch of a parallel node is itself a parallel
+     > node failed with &quot;IllegalStateException: Edge &#x27;B&#x27; is parallel&quot;, thrown
+     > while collecting the targets of the parallel branches.
+     > Detect this case first and throw a GraphStateException that names the
+     > parallel node and the nested branch and suggests wrapping the nested
+     > parallel branches in a subgraph, as recommended in #401.
+
+ -  **core**  defer routing on subgraph interruption ([cc0b0ec25be8954](https://github.com/bsorrentino/langgraph4j/commit/cc0b0ec25be89549e082bf212f539437425b4b67))
+     > Propagate an interrupted generator before evaluating the parent edge. Cover both direct and nested subgraphs so the router only sees the answer supplied on resume.
+
+ -  **core**  parse YAML flow sequences in skill front matter ([06c356df04192d0](https://github.com/bsorrentino/langgraph4j/commit/06c356df04192d07f121653abce1cab9ca0a581e))
+     > &#x60;allowed-tools: [Read, Grep]&#x60; was kept as one string, so getStringList()
+     > returned &quot;[Read&quot; and &quot;Grep]&quot; and no tool name matched. A one line flow
+     > sequence is now read as a list, and quoted items lose their quotes.
+     > Values that are not a valid flow sequence stay as they were.
+
+
+### Refactor
+
+ -  **StreamingOutput**  remove deprecated isEnd method and related documentation ([807cd0adc91cd8e](https://github.com/bsorrentino/langgraph4j/commit/807cd0adc91cd8e437c5fc3f637fb3db8b650463))
+
+ -  **spring-ai-agent**  remove emitStreamingOutputEnd field and related logic ([54fb751d44ddb21](https://github.com/bsorrentino/langgraph4j/commit/54fb751d44ddb21cd53953a3c5be915de4f9d0e7))
+
+ -  **langchain4j-agent**  remove emitStreamingOutputEnd field and related logic ([e0f566801f3443c](https://github.com/bsorrentino/langgraph4j/commit/e0f566801f3443cdf83c6c1085e07d6dbd98960b))
+
+ -  **spring-ai**  remove emitStreamingOutputEnd logic from StreamingChatGenerator ([b096966a2744082](https://github.com/bsorrentino/langgraph4j/commit/b096966a27440822e12df91fc153386e444f4468))
+
+ -  **langchain4j**  remove emitStreamingOutputEnd logic from StreamingChatGenerator ([b1dd3d0c5ba74aa](https://github.com/bsorrentino/langgraph4j/commit/b1dd3d0c5ba74aab6921fc62d9b97e3d857dcfbe))
+
+ -  **LG4JEmbedViewerService**  rename executor to emitterExecutor in AsyncGeneratorFlow ([920e8ee199261a7](https://github.com/bsorrentino/langgraph4j/commit/920e8ee199261a73582e6205b7f9d8cf2c4f2cfa))
+
+ -  **CompiledGraph**  rename emitterExecutor method and add iteratorExecutor support ([12ac5c7bcaf5d21](https://github.com/bsorrentino/langgraph4j/commit/12ac5c7bcaf5d21c2507cafc571e4f394ddedc1f))
+
+ -  **StreamingChatGenerator**  rename executor to emitterExecutor ([eb9df0aa8401d43](https://github.com/bsorrentino/langgraph4j/commit/eb9df0aa8401d43b976a5ca88749a342b4ea7f8d))
+
+ -  introduce usage of new AGUI json module using Jackson3 library ([9ff7f005bc90346](https://github.com/bsorrentino/langgraph4j/commit/9ff7f005bc90346a870a82329b9962a013f6e253))
+    > work on #519
+
+ -  **core**  report every nested parallel branch ([01e7fd7747373ee](https://github.com/bsorrentino/langgraph4j/commit/01e7fd7747373ee2fc0f54b2723b0f0b573f5c89))
+    > Collect the nested parallel branches like the conditional edges check
+ > below and list them all in the error, instead of the first one only.
+
+
+### Test
+
+ -  **ag-ui-springboot**  remove emitStreamingOutputEnd field and related logic ([6c412ca7f954db5](https://github.com/bsorrentino/langgraph4j/commit/6c412ca7f954db5b10ff82bdac0c312454ed0500))
+
+ -  **spring-ai-agent**  remove emitStreamingOutputEnd field and related logic ([13df16dbb7f9bf4](https://github.com/bsorrentino/langgraph4j/commit/13df16dbb7f9bf4dcf2c5151b0a5d7cdf511482d))
+
+ -  **langchain4j-agent**  remove emitStreamingOutputEnd field and related logic ([bd65242e3246edf](https://github.com/bsorrentino/langgraph4j/commit/bd65242e3246edfb6c6639a764c04ed981273bcd))
+
+ -  **langchain4j**  remove emitStreamingOutputEnd logic from StreamingChatGenerator ([29bd32a89c0a892](https://github.com/bsorrentino/langgraph4j/commit/29bd32a89c0a892180e6334429081341a13689ec))
+
+ -  **spring-ai**  remove emitStreamingOutputEnd logic from StreamingChatGenerator ([2d9a9293ce2c850](https://github.com/bsorrentino/langgraph4j/commit/2d9a9293ce2c850b280b1716724717604c5f5e5f))
+
+ -  **ag-ui**  update dependencies in JtAGUIClientApp.java to use BOM and remove version numbers ([44b4b014e4beef6](https://github.com/bsorrentino/langgraph4j/commit/44b4b014e4beef6915d23ca939124310546b1e69))
+
+
+### Documentation
+
+ -  **spring-ai**  remove usage of StreamingOutputEnd ([7c5283d47881701](https://github.com/bsorrentino/langgraph4j/commit/7c5283d47881701f1341ab82d2b71248eb1b24e3))
+
+ -  **core**  document the nested parallel branches limitation ([39b5a729a710e00](https://github.com/bsorrentino/langgraph4j/commit/39b5a729a710e000b96b3af6e5056a4caf30121a))
+
+ -  **core**  fix releaseThread default and explain empty state history ([4b6d5ec46d36038](https://github.com/bsorrentino/langgraph4j/commit/4b6d5ec46d36038890a35e5450608617cdea887f))
+     > CompileConfig sets releaseThread to true by default, but the CompileConfig
+     > table documented false. Fix the default, describe what releasing the thread
+     > does, and add a note to &quot;Get state history&quot; explaining why the history of a
+     > completed thread is empty unless the graph is compiled with releaseThread(false).
+
+ -  update changelog ([1fd53b5ac8cbb35](https://github.com/bsorrentino/langgraph4j/commit/1fd53b5ac8cbb35945064c50c8706a7d102e4cc5))
+
+ -  update changelog ([2940f70cd90d246](https://github.com/bsorrentino/langgraph4j/commit/2940f70cd90d246c901843288e7e617d1d81a113))
+
+
+### ALM
+
+ -  bump to next version 2.0.0-beta4 ([b190de7845aacaf](https://github.com/bsorrentino/langgraph4j/commit/b190de7845aacafdc9dbe3b6f8a6aa35cd139dd7))
+
+ -  update async.generator version to 6.1.0 ([0164010e9ecd98a](https://github.com/bsorrentino/langgraph4j/commit/0164010e9ecd98aacf5dc7ef1c74e7e7db735393))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([282f059173ca07c](https://github.com/bsorrentino/langgraph4j/commit/282f059173ca07cf0ed06363aaa6e0ae2b2765ce))
+
+ -  bump to next dev version 2.0-SNAPSHOT ([a605a02669cf679](https://github.com/bsorrentino/langgraph4j/commit/a605a02669cf6793fa1f4ca874ee28b34894ea1a))
+
+
+
+
+
+
+<!-- "name: v1.9.14" is a release tag -->
+
+## [v1.9.14](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.14) (2026-12-14)
+
+
+
+
+
+### Documentation
+
+ -  **langchain4j**  show when streamed answers reach state and checkpoints ([12c900a730539a6](https://github.com/bsorrentino/langgraph4j/commit/12c900a730539a642b079ce32e65ee2f934d6408))
+
+ -  **langchain4j**  handle tool calls on endpoints requiring assistant content ([7a861251907729f](https://github.com/bsorrentino/langgraph4j/commit/7a861251907729f3c36311b2351b2b3664a297c2))
+
+
+### ALM
+
+ -  bump to next version 1.9.14 ([8e1104acd0020ea](https://github.com/bsorrentino/langgraph4j/commit/8e1104acd0020ea4be4157932758d32777f8c897))
 
 
 <!-- "name: v2.0.0-beta3" is a release tag -->
