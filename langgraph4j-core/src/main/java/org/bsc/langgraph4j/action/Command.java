@@ -11,6 +11,7 @@ import java.util.function.BinaryOperator;
 import static java.util.Objects.requireNonNull;
 import static java.util.Optional.ofNullable;
 import static org.bsc.langgraph4j.utils.CollectionsUtils.mergeMap;
+import static org.bsc.langgraph4j.utils.CollectionsUtils.mergeMapAllowingNull;
 
 /**
  * Represents the outcome of a {@link CommandAction} within a LangGraph4j graph.
@@ -74,7 +75,7 @@ public record Command(String gotoNode, Map<String,Object> update) {
      *
      */
     public Command withMergedUpdate( Map<String,Object> newUpdate ) {
-        return new Command( gotoNode, mergeMap( update(), newUpdate, (current, incoming) -> incoming ) );
+        return new Command( gotoNode, mergeMapAllowingNull( update(), newUpdate, (current, incoming) -> incoming ) );
     }
 
     /**
@@ -108,7 +109,7 @@ public record Command(String gotoNode, Map<String,Object> update) {
      * @see #withMergedUpdate(Map)
      */
     public Command withMergedUpdate( Map<String,Object> newUpdate, BinaryOperator<Object> mergeFunction ) {
-        return new Command( gotoNode, mergeMap( update(), newUpdate, mergeFunction ) );
+        return new Command( gotoNode, mergeMapAllowingNull( update(), newUpdate, mergeFunction ) );
     }
 
     @Override

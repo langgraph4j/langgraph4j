@@ -2,11 +2,7 @@ package org.bsc.langgraph4j.checkpoint;
 
 import static java.lang.String.format;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -98,7 +94,7 @@ class DynamoDBRepository {
     static String checkpointPK(String threadId, long generation) {
         return generation == 0
                 ? checkpointPK(threadId)
-                : format("CHECKPOINT_%s#%d", threadId, generation);
+                : format(Locale.ROOT, "CHECKPOINT_%s#%d", threadId, generation);
     }
 
     static String checkpointSK(String checkpointId) {
@@ -106,7 +102,7 @@ class DynamoDBRepository {
     }
 
     static String chunkPK(String threadId, String checkpointId) {
-        return format("CHUNK_%s#%s", threadId, checkpointId);
+        return format( "CHUNK_%s#%s", threadId, checkpointId);
     }
 
     static String chunkSK() {

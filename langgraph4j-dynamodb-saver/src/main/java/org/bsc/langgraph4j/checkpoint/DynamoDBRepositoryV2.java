@@ -3,16 +3,7 @@ package org.bsc.langgraph4j.checkpoint;
 import static java.lang.String.format;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalInt;
-import java.util.OptionalLong;
-import java.util.Set;
+import java.util.*;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -116,7 +107,7 @@ class DynamoDBRepositoryV2 {
 
     /** Sort key of a release tag; zero padded so tags sort by version. */
     static String tagSK(int version) {
-        return format("%s%010d", TAG_SK_PREFIX, version);
+        return format( Locale.ROOT,"%s%010d", TAG_SK_PREFIX, version);
     }
 
     static int versionOf(String tagSK) {
@@ -137,12 +128,12 @@ class DynamoDBRepositoryV2 {
 
     /** GSI sort key of an active thread: newest first when queried descending. */
     static String threadGsiSK(long createdAt, String threadName) {
-        return format("%013d#%s", createdAt, threadName);
+        return format(Locale.ROOT,"%013d#%s", createdAt, threadName);
     }
 
     /** GSI sort key of a tag: newest release first when queried descending. */
     static String tagGsiSK(long releasedAt, String threadName, int version) {
-        return format("%013d#%s#%010d", releasedAt, threadName, version);
+        return format(Locale.ROOT,"%013d#%s#%010d", releasedAt, threadName, version);
     }
 
     // ─── Records ─────────────────────────────────────────────────────────────────
