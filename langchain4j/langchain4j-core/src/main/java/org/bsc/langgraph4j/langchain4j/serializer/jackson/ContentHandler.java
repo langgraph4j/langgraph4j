@@ -68,17 +68,21 @@ public interface ContentHandler {
                 case TEXT ->  TextContent.from( node.get("text").asText() );
                 case IMAGE ->  {
                     var urlNode = node.get("url");
-
-                    var mimeType = node.get("mimeType").asText();
-                    var base64data = node.get("base64data").asText();
+                    var mimeTypeNode = node.get("mimeType");
+                    var base64dataNode = node.get("base64data");
                     var detailLevel = node.get("detailLevel").asText();
 
-                    final var imgBuilder = Image.builder()
-                            .base64Data( base64data )
-                            .mimeType(mimeType);
+                    final var imgBuilder = Image.builder();
 
                     if( !urlNode.isNull() ) {
                         imgBuilder.url( urlNode.asText() );
+                    }
+                    // asText() on a JSON null returns the string "null"
+                    if( !mimeTypeNode.isNull() ) {
+                        imgBuilder.mimeType( mimeTypeNode.asText() );
+                    }
+                    if( !base64dataNode.isNull() ) {
+                        imgBuilder.base64Data( base64dataNode.asText() );
                     }
 
 
