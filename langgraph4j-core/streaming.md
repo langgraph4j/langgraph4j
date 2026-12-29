@@ -157,8 +157,8 @@ Map<String, Object> callAgent(State state) {
 [StreamingChatLanguageModel]: https://docs.langchain4j.dev/apidocs/dev/langchain4j/model/chat/StreamingChatLanguageModel.html
 [StreamingResponseHandler]: https://docs.langchain4j.dev/apidocs/dev/langchain4j/model/StreamingResponseHandler.html
 [ChatClient]: https://docs.spring.io/spring-ai/docs/current/api/org/springframework/ai/chat/client/ChatClient.html
-[SpringStreamingChatGenerator]: /langgraph4j/apidocs/org/bsc/langgraph4j/spring/ai/generators/StreamingChatGenerator.html
-[StreamingChatGenerator]: /langgraph4j/apidocs/org/bsc/langgraph4j/langchain4j/generators/StreamingChatGenerator.html
+[SpringStreamingChatGenerator]: https://langgraph4j.github.io/langgraph4j/apidocs/org/bsc/langgraph4j/spring/ai/generators/StreamingChatGenerator.html
+[StreamingChatGenerator]: https://langgraph4j.github.io/langgraph4j/apidocs/org/bsc/langgraph4j/langchain4j/generators/StreamingChatGenerator.html
 [llm-streaming]: ../how-tos/llm-streaming.ipynb
 [llm-streaming-springai]: ../how-tos/llm-streaming-springai.ipynb
 [AgentExecutor]: https://github.com/bsorrentino/langgraph4j/tree/main/langchain4j/langchain4j-agent

@@ -110,7 +110,7 @@ var result = workflow.stream(Map.of(), runnableConfig) // be sure to pass runnab
 
 **diagram**
 
-![png](../images/parallel-branch_9_0.png)
+![png](images/parallel-branch_9_0.png)
 
 
 You can also return on a specific parallel node only after all parallel execution is end
@@ -147,7 +147,7 @@ var workflow = new MessagesStateGraph<String>()
 
 ```
     
-![png](../images//parallel-branch_12_0.png)
+![png](images/parallel-branch_12_0.png)
     
 
 ## Use compiled sub graph as parallel node
@@ -192,7 +192,7 @@ var workflow = new MessagesStateGraph<String>()
 ```
 
 **diagram**    
-![png](../images//parallel-branch_16_0.png)
+![png](images/parallel-branch_16_0.png)
 
 ### Example - Only subgraphs
 ```java
@@ -239,7 +239,7 @@ var workflow = new MessagesStateGraph<String>()
 
 **diagram** 
 
-![png](../images/parallel-branch_20_0.png)
+![png](images/parallel-branch_20_0.png)
 
 
 ----
@@ -247,5 +247,5 @@ var workflow = new MessagesStateGraph<String>()
 Take a look 👀 to [parallel-branch.ipynb] to understand the run-time behaviours
 
 
-[parallel-branch.ipynb]: /langgraph4j/how-tos/parallel-branch
+[parallel-branch.ipynb]: ../how-tos/parallel-branch.ipynb
 

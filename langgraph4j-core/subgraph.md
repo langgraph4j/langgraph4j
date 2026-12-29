@@ -70,7 +70,7 @@ Since **1.9.10**, `StateGraph.withInputMapper(...)` and `StateGraph.withOutputMa
 
 Each mapper returns the complete map for that side of the boundary. An unset mapper passes state through unchanged; passing `null` to a setter disables that mapper. A mapper returning `null` produces an empty map. Return a new map rather than mutating the supplied state, and keep mappers free of side effects: output mapping can run for both the completion checkpoint and the final result.
 
-Input mapping is not reapplied when resuming from a checkpoint. Output mapping does not filter intermediate streamed node states or earlier checkpoints, and an interruption is not completed output. Internal fields can still appear there. See the [core mapper guide](core-library.md#inputoutput-mapper) for standalone usage and persistence details, and [issue #306][issue306] for the design discussion.
+Input mapping is not reapplied when resuming from a checkpoint. Output mapping does not filter intermediate streamed node states or earlier checkpoints, and an interruption is not completed output. Internal fields can still appear there. See the [core mapper guide](README.md#inputoutput-mapper) for standalone usage and persistence details, and [issue #306][issue306] for the design discussion.
 
 ### Map a compiled child's input and output
 
@@ -188,13 +188,13 @@ Only in the case of  **state subgraph** visualization, since adding it implies i
 In the  adding both **state subgraph** and **compiled subgraph** the streaming is automatically enabled, while in the **subgraph as node action** the set up of streaming is up to you.
 
 
-[formatid]: ../../apidocs/org/bsc/langgraph4j/SubGraphNode.html#formatId
-[action]: ../../apidocs/org/bsc/langgraph4j/action/AsyncNodeActionWithConfig.html
-[state_sample]: ../../how-tos/subgraph-as-stategraph
-[compiled_sample]: ../../how-tos/subgraph-as-compiledgraph
-[node_sample]: ../../how-tos/subgraph-as-nodeaction
-[sg_getgraph]: ../../apidocs/org/bsc/langgraph4j/StateGraph.html#getGraph
-[cg_getgraph]: ../../apidocs/org/bsc/langgraph4j/CompiledGraph.html#getGraph
+[formatid]: https://langgraph4j.github.io/langgraph4j/apidocs/org/bsc/langgraph4j/SubGraphNode.html#formatId
+[action]: https://langgraph4j.github.io/langgraph4j/apidocs/org/bsc/langgraph4j/action/AsyncNodeActionWithConfig.html
+[state_sample]: ../how-tos/subgraph-as-stategraph.ipynb
+[compiled_sample]: ../how-tos/subgraph-as-compiledgraph.ipynb
+[node_sample]: ../how-tos/subgraph-as-nodeaction.ipynb
+[sg_getgraph]: https://langgraph4j.github.io/langgraph4j/apidocs/org/bsc/langgraph4j/StateGraph.html#getGraph
+[cg_getgraph]: https://langgraph4j.github.io/langgraph4j/apidocs/org/bsc/langgraph4j/CompiledGraph.html#getGraph
 [issue306]: https://github.com/langgraph4j/langgraph4j/issues/306
 [issue260]: https://github.com/langgraph4j/langgraph4j/issues/260
 [mapper_test]: https://github.com/langgraph4j/langgraph4j/blob/develop/langgraph4j-core/src/test/java/org/bsc/langgraph4j/CompiledSubGraphTest.java
