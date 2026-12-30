@@ -89,6 +89,13 @@ UPDATE LG4JThread SET is_interrupted = 1, message = ? WHERE thread_name = ? AND 
 PRAGMA foreign_keys = ON
 
 -- sqlSelectTag
+WITH selected_tag AS (
+    SELECT *
+    FROM LG4JThreadTag
+    WHERE %s thread_name = ? AND released_version = COALESCE(?, released_version)
+    ORDER BY released_version DESC
+    LIMIT 1
+)
 SELECT
     t.thread_id,
     t.thread_name,
@@ -105,9 +112,8 @@ SELECT
     c.state_content_type,
     c.parent_checkpoint_id,
     c.saved_at
-FROM LG4JThreadTag t
+FROM selected_tag t
 JOIN LG4JCheckpoint c ON c.thread_id = t.thread_id
-WHERE %s thread_name = ? AND t.released_version = ?
 ORDER BY c.saved_at DESC;
 
 -- sqlSelectAllThreads
