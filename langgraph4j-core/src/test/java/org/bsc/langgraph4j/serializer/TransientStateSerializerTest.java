@@ -11,7 +11,9 @@ import org.bsc.langgraph4j.state.AgentState;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.AbstractList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -21,6 +23,28 @@ import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TransientStateSerializerTest {
+
+    /**
+     * A list that calls the hook when its only item is read
+     */
+    static class ListWithReadHook extends AbstractList<String> {
+        private final Runnable hook;
+
+        ListWithReadHook(Runnable hook) {
+            this.hook = hook;
+        }
+
+        @Override
+        public String get(int index) {
+            hook.run();
+            return "value";
+        }
+
+        @Override
+        public int size() {
+            return 1;
+        }
+    }
 
     static Stream<StateSerializer<AgentState>> serializers() {
         return Stream.of(
@@ -56,6 +80,20 @@ class TransientStateSerializerTest {
 
         assertTrue(restored.data().containsKey("transient"));
         assertNull(restored.data().get("transient"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("serializers")
+    void cloneKeepsItsTransientAttributesWhenAnotherStateIsClonedMeanwhile(StateSerializer<AgentState> serializer) throws Exception {
+        serializer.declareTransientAttributes("user", "tenant", "locale");
+
+        // while the state of a run is written, the state of another run is cloned
+        final var clonesAnotherState = new ListWithReadHook(() ->
+                assertDoesNotThrow(() -> serializer.cloneObject(Map.of("user", "bob", "tenant", "acme"))));
+
+        var cloned = serializer.cloneObject(Map.of("user", "alice", "locale", "en", "list", clonesAnotherState));
+
+        assertEquals(Map.of("user", "alice", "locale", "en", "list", List.of("value")), cloned.data());
     }
 
     @ParameterizedTest
