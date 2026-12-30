@@ -2,6 +2,59 @@
 
 
 
+<!-- "name: v1.9.17" is a release tag -->
+
+## [v1.9.17](https://github.com/langgraph4j/langgraph4j/releases/tag/v1.9.17) (2026-12-31)
+
+### Features
+
+ *  **core**  add SubGraphStreamingOutput for chunks streamed inside a subgraph (#550) ([d765f420af5cd09](https://github.com/langgraph4j/langgraph4j/commit/d765f420af5cd098bc4605886d625cf9759e0ec5))
+     > A node that streams inside a compiled subgraph now emits SubGraphStreamingOutput,
+     > so its chunks can be told apart from the final SubGraphOutput of the node.
+
+
+### Bug Fixes
+
+ -  **core**  keep the transient attributes of concurrent runs apart (#561) ([da20a5324910d2b](https://github.com/langgraph4j/langgraph4j/commit/da20a5324910d2bc3f2db72bc340e9ad4dbb76db))
+
+ -  **sqlite-saver**  load the latest released tag and its checkpoints ([e858b35359dda78](https://github.com/langgraph4j/langgraph4j/commit/e858b35359dda786ee8cb45dd0264bf283934775))
+     > Select one matching release before joining checkpoints. Return the stored version for lastTag and an empty Optional when no tag matches.
+
+ -  **FileSystemSaverV2**  increase max string length for JSON parsing ([7db560d82cff1fd](https://github.com/langgraph4j/langgraph4j/commit/7db560d82cff1fde2c0cb6d5531f45156274c603))
+     > resolve #558
+
+ -  **core**  honor interruptAfter for self-looping nodes ([9b7e1245a636612](https://github.com/langgraph4j/langgraph4j/commit/9b7e1245a636612129bea83dd98743e6ff25f794))
+
+ -  **core**  keep the wrapped output in SubGraphOutput so streaming chunks can be told apart (#550) ([2389d95d99a0909](https://github.com/langgraph4j/langgraph4j/commit/2389d95d99a0909f94c7d6b29e9cf51b24d5ab48))
+
+
+
+### Test
+
+ -  **FileSystemSaverV2Test**  add test for large binary history persistence ([aa45b7cc04599c9](https://github.com/langgraph4j/langgraph4j/commit/aa45b7cc04599c91b6a58eaa4f88089a06abba48))
+    > work on #558
+
+ -  **core**  reproduce subgraph streaming chunks indistinguishable from node output (#550) ([0a1721f0b286595](https://github.com/langgraph4j/langgraph4j/commit/0a1721f0b2865957276570fd83aaf4cf952d6d92))
+
+
+### Documentation
+
+ -  update changelog ([8c303c9dfbcba05](https://github.com/langgraph4j/langgraph4j/commit/8c303c9dfbcba05acdcb0f702e3d2486abc119c4))
+
+
+### ALM
+
+ -  bump to next version 1.9.17 ([face174d91d9c51](https://github.com/langgraph4j/langgraph4j/commit/face174d91d9c5125e6a7baf7ddd324b1af45421))
+
+ -  update dependencies for langchain4j and spring-ai versions ([f5a917c22d4ade1](https://github.com/langgraph4j/langgraph4j/commit/f5a917c22d4ade17a4a1fd9353bfca331cd89783))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([d416e59e87b22a4](https://github.com/langgraph4j/langgraph4j/commit/d416e59e87b22a4c295d1a2663fee30a26c9ba90))
+
+
+
+
+
+
 <!-- "name: v1.9.16" is a release tag -->
 
 ## [v1.9.16](https://github.com/langgraph4j/langgraph4j/releases/tag/v1.9.16) (2026-12-28)
