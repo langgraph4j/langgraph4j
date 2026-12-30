@@ -7,10 +7,10 @@ import org.bsc.langgraph4j.checkpoint.MemorySaver;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.Channel;
 import org.bsc.langgraph4j.state.Channels;
-import org.bsc.langgraph4j.state.StateSnapshot;
 import org.bsc.langgraph4j.streaming.StreamingOutput;
 import org.bsc.langgraph4j.subgraph.SubGraphOutput;
 import org.bsc.langgraph4j.subgraph.SubGraphSnapshotOutput;
+import org.bsc.langgraph4j.subgraph.SubGraphStreamingOutput;
 import org.bsc.langgraph4j.utils.TryConsumer;
 import org.bsc.langgraph4j.utils.TypeRef;
 import org.junit.jupiter.api.Test;
@@ -83,10 +83,8 @@ class SubGraphStreamingOutputTest {
 
     private static List<String> chunks(List<NodeOutput<State>> outputs) {
         return outputs.stream()
-                .filter(output -> output instanceof SubGraphOutput<State>)
-                .map(output -> (SubGraphOutput<State>) output)
-                .flatMap(output -> output.streamingOutput().stream())
-                .map(StreamingOutput::chunk)
+                .filter(output -> output instanceof SubGraphStreamingOutput<State>)
+                .map(output -> ((SubGraphStreamingOutput<State>) output).chunk())
                 .toList();
     }
 
@@ -98,19 +96,18 @@ class SubGraphStreamingOutputTest {
         assertEquals(4, model.size());
         assertEquals(CHUNKS, chunks(outputs));
 
-        final var streamed = model.stream().filter(output -> output.streamingOutput().isPresent()).toList();
+        final var streamed = model.stream().filter(output -> output instanceof SubGraphStreamingOutput<State>).map(output -> (SubGraphStreamingOutput<State>) output).toList();
         assertEquals(3, streamed.size());
         streamed.forEach(output -> {
             assertEquals("sub", output.subGraphId());
-            assertInstanceOf(StreamingOutput.class, output.output());
-            assertEquals("model", output.output().node());
-            assertSame(output.output(), output.streamingOutput().orElseThrow());
+            assertEquals("model", output.streamingOutput().node());
+            assertEquals(output.chunk(), output.streamingOutput().chunk());
+            assertFalse(output.isStreamingEnd());
         });
         assertTrue(streamed.get(0).toString().contains("chunk=chunk-1"), streamed.get(0)::toString);
 
-        final var finalOutput = model.stream().filter(output -> output.streamingOutput().isEmpty()).toList();
+        final var finalOutput = model.stream().filter(output -> !(output instanceof SubGraphStreamingOutput<State>)).toList();
         assertEquals(1, finalOutput.size());
-        assertFalse(finalOutput.get(0).output() instanceof StreamingOutput);
         assertEquals(List.of("answer"), finalOutput.get(0).state().messages());
         assertTrue(finalOutput.get(0).toString().startsWith("SubGraphOutput{node=model, subGraphId=sub, state="), finalOutput.get(0)::toString);
     }
@@ -131,7 +128,7 @@ class SubGraphStreamingOutputTest {
 
         assertEquals(CHUNKS, chunks(outputs));
         final var streamed = subGraphOutputs(outputs, "model").stream()
-                .filter(output -> output.streamingOutput().isPresent())
+                .filter(output -> output instanceof SubGraphStreamingOutput<State>)
                 .toList();
         assertEquals(3, streamed.size());
         streamed.forEach(output -> {
@@ -199,15 +196,11 @@ class SubGraphStreamingOutputTest {
                 .map(output -> (SubGraphSnapshotOutput<State>) output)
                 .toList();
         assertFalse(snapshots.isEmpty());
-        snapshots.forEach(snapshot -> {
-            assertInstanceOf(StateSnapshot.class, snapshot.output());
-            assertTrue(snapshot.streamingOutput().isEmpty());
-        });
         assertEquals(List.of("prepared", "answer"), afterResume.get(afterResume.size() - 1).state().messages());
     }
 
     @Test
-    void nonStreamingSubGraphOutputWrapsTheNodeOutput() throws Exception {
+    void nonStreamingNodeInSubGraphKeepsSubGraphOutput() throws Exception {
         final var outputs = run(parentOf(modelGraph((state, config) -> completedFuture(Map.of("messages", "answer"))).compile()),
                 GraphInput.noArgs(), RunnableConfig.empty());
 
@@ -216,11 +209,7 @@ class SubGraphStreamingOutputTest {
                 .map(output -> (SubGraphOutput<State>) output)
                 .toList();
         assertEquals(List.of(START, "model", END), subGraphOutputs.stream().map(NodeOutput::node).toList());
-        subGraphOutputs.forEach(output -> {
-            assertTrue(output.streamingOutput().isEmpty());
-            assertEquals(output.node(), output.output().node());
-            assertSame(output.state(), output.output().state());
-        });
+        assertTrue(subGraphOutputs.stream().noneMatch(output -> output instanceof SubGraphStreamingOutput), subGraphOutputs::toString);
         assertEquals(List.of("answer"), outputs.get(outputs.size() - 1).state().messages());
     }
 
