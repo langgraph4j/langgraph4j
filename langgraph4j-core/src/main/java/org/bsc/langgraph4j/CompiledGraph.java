@@ -389,11 +389,11 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         return compileConfig.interruptsBefore().contains(nodeId);
     }
 
-    private boolean shouldInterruptAfter(String nodeId, String currentNodeId) {
-        if (nodeId == null || Objects.equals(nodeId, currentNodeId)) { // FIX RESUME ERROR
+    private boolean shouldInterruptAfter(String nodeId, String nextNodeId) {
+        if (nodeId == null ) { // FIX RESUME ERROR
             return false;
         }
-        return (compileConfig.interruptBeforeEdge() && Objects.equals(nodeId, INTERRUPT_AFTER)) ||
+        return (compileConfig.interruptBeforeEdge() && Objects.equals(nextNodeId, INTERRUPT_AFTER)) ||
                 compileConfig.interruptsAfter().contains(nodeId);
     }
 
@@ -986,6 +986,11 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
 
                 final var maxIterations = config.recursionLimit().orElse(compileConfig.recursionLimit());
                 var iteration = 0;
+                // True once the current node has run and its outgoing edge has been resolved.
+                // After the START branch (or a resume) currentNodeId is set to the node to run
+                // while nextNodeId is not yet resolved, so an interrupt-after check must not
+                // run until the node has actually completed.
+                var nodeExecuted = false;
                 for (; ; ) {
                     if ($1.isCancelled()) {
                         break;
@@ -1029,7 +1034,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                 buildNodeOutput(context.currentNodeId(), config);
 
                         context.setCurrentNodeId(context.nextNodeId());
-
+                        nodeExecuted = false;
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.of(output));
                         continue;
@@ -1051,7 +1056,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                     }
 
                     // CHECK ON PREVIOUS NODE (also when it routes to END)
-                    if (shouldInterruptAfter(context.currentNodeId(), context.nextNodeId())) {
+                    if (nodeExecuted && shouldInterruptAfter(context.currentNodeId(), context.nextNodeId())) {
                         final var interruptionMetadata = InterruptionMetadata.builder(
                                         context.currentNodeId(),
                                         cloneState(context.currentState(), config))
@@ -1115,6 +1120,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         if (actionResult.isDone()) {
                             break;
                         }
+
+                        nodeExecuted = true;
 
                     } catch (InterruptedException ex) {
                         if ($1.isCancelled()) {
