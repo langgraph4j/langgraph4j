@@ -111,6 +111,62 @@ public class SQLiteSaverV2Test extends AbstractCheckpointSaverTest {
     }
 
     @Test
+    void lastTagLoadsOnlyTheLatestReleaseForTheThread(@TempDir Path directory) throws Exception {
+        var saver = SQLiteSaverV2.builder()
+                .databasePath(directory.resolve("releases.db").toString())
+                .stateSerializer(new ObjectStreamStateSerializer<>(AgentState::new))
+                .createTables(true)
+                .build();
+        var config = RunnableConfig.builder().threadId("support").build();
+        var other = RunnableConfig.builder().threadId("other").build();
+
+        assertTrue(saver.lastTag(config).isEmpty());
+        for (int version = 1; version <= 2; version++) {
+            saver.put(config, Checkpoint.builder().nodeId("start").nextNodeId("answer")
+                    .state(Map.of("turn", version)).build());
+            saver.put(config, Checkpoint.builder().nodeId("answer").nextNodeId("end")
+                    .state(Map.of("turn", version)).build());
+            saver.release(config);
+        }
+        saver.put(other, Checkpoint.builder().nodeId("answer").nextNodeId("end")
+                .state(Map.of("turn", 3)).build());
+        saver.release(other);
+
+        var latest = saver.lastTag(config).orElseThrow();
+        assertEquals(2, latest.version().orElseThrow());
+        assertEquals(2, latest.checkpoints().size());
+        latest.checkpoints().forEach(checkpoint -> assertEquals(2, checkpoint.state().get("turn")));
+        assertEquals(1, saver.tag(config, 1).orElseThrow().lastCheckpoint().orElseThrow().state().get("turn"));
+        assertEquals(3, saver.lastTag(other).orElseThrow().lastCheckpoint().orElseThrow().state().get("turn"));
+        assertTrue(saver.tag(config, 3).isEmpty());
+    }
+
+    @Test
+    void tagRespectsTheSelectedThreadRow(@TempDir Path directory) throws Exception {
+        var saver = SQLiteSaverV2.builder()
+                .databasePath(directory.resolve("selected.db").toString())
+                .stateSerializer(new ObjectStreamStateSerializer<>(AgentState::new))
+                .createTables(true)
+                .build();
+        var config = RunnableConfig.builder().threadId("support").build();
+        for (int version = 1; version <= 2; version++) {
+            saver.put(config, Checkpoint.builder().nodeId("answer").nextNodeId("end")
+                    .state(Map.of("turn", version)).build());
+            saver.release(config);
+        }
+
+        var dashboard = SQLiteSaverV2Dashboard.builder()
+                .datasource(saver.datasource())
+                .stateSerializer(new ObjectStreamStateSerializer<>(AgentState::new))
+                .build();
+        var first = dashboard.selectAllTags().stream().filter(tag -> tag.version() == 1).findFirst().orElseThrow();
+        var firstRow = dashboard.addThreadRowId(config, first.id());
+        assertEquals(1, dashboard.tag(firstRow, 1).orElseThrow().version().orElseThrow());
+        assertEquals(1, dashboard.lastTag(firstRow).orElseThrow().version().orElseThrow());
+        assertTrue(dashboard.tag(firstRow, 2).isEmpty());
+    }
+
+    @Test
     void everyConnectionTheSaverBorrowsIsClosed() throws Exception {
         var ds$ = new TrackingDataSource(ds);
         BaseCheckpointSaver saver = SQLiteSaverV2.builder()
