@@ -1,5 +1,7 @@
 package org.bsc.langgraph4j.checkpoint;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.bsc.langgraph4j.LG4JLoggable;
 import org.bsc.langgraph4j.RunnableConfig;
@@ -42,8 +44,12 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
     private final Path targetFolder;
     /** Serializer for the checkpoint list nested in each JSON file. */
     private final Serializer<LinkedList<Checkpoint>> checkpointsSerializer;
-    /** Mapper used only for the outer file envelope. */
-    private final JsonMapper jsonMapper = new JsonMapper();
+    /** Binary histories occupy one Base64 string that can exceed Jackson's default read limit. */
+    private final JsonMapper jsonMapper = new JsonMapper(JsonFactory.builder()
+            .streamReadConstraints(StreamReadConstraints.defaults().rebuild()
+                    .maxStringLength(Integer.MAX_VALUE)
+                    .build())
+            .build());
 
     /**
      * Opens or creates a checkpoint directory for a checkpoint-list serializer.

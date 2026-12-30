@@ -1,5 +1,6 @@
-package org.bsc.langgraph4j;
+package org.bsc.langgraph4j.subgraph;
 
+import org.bsc.langgraph4j.*;
 import org.bsc.langgraph4j.checkpoint.MemorySaver;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.Channel;

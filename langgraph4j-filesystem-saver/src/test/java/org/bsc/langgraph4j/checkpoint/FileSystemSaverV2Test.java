@@ -1,6 +1,7 @@
 package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.*;
+import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.prebuilt.MessagesState;
 import org.bsc.langgraph4j.serializer.StateSerializer;
 import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
@@ -8,6 +9,7 @@ import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.StateSnapshot;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -79,6 +81,31 @@ class FileSystemSaverV2Test implements LG4JLoggable {
                         });
             }
         }
+    }
+
+    @Test
+    void largeBinaryHistorySurvivesReopeningAndRelease(@TempDir Path dir) throws Exception {
+        final var config = RunnableConfig.builder().threadId("large").build();
+        final var saver = new FileSystemSaverV2(dir, StateSerializerEnum.BINARY.value);
+        // Together these checkpoints exceed Jackson's 20,000,000-character limit after Base64 encoding.
+        final var first = "a".repeat(8_000_000);
+        final var second = "b".repeat(8_000_000);
+        saver.put(config, new Checkpoint("cp1", Map.of("text", first), "node1", "node2"));
+        saver.put(config, new Checkpoint("cp2", Map.of("text", second), "node2", "node3"));
+
+        final var reopened = new FileSystemSaverV2(dir, StateSerializerEnum.BINARY.value);
+        assertEquals(List.of("cp2", "cp1"), reopened.list(config).stream().map(Checkpoint::id).toList());
+        assertEquals(second, reopened.get(config).orElseThrow().state().get("text"));
+
+        final var interruption = InterruptionMetadata.builder("node3", new State(Map.of())).reason("pause").build();
+        reopened.registerInterruption(config, interruption).join();
+        reopened.put(config, new Checkpoint("cp3", Map.of(), "node3", END));
+        final var released = reopened.release(config);
+        final var archived = reopened.tag(config, released.version().orElseThrow()).orElseThrow();
+        assertEquals("cp3", archived.lastCheckpoint().orElseThrow().id());
+        final var history = List.copyOf(archived.checkpoints());
+        assertEquals(3, history.size());
+        assertEquals(first, history.get(2).state().get("text"));
     }
 
     @ParameterizedTest

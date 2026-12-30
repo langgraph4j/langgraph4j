@@ -5,6 +5,7 @@ import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.metadata.MetadataBag;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.StateSnapshot;
+import org.bsc.langgraph4j.streaming.StreamingOutput;
 
 public interface SubGraphOutputFactory {
 
@@ -19,6 +20,9 @@ public interface SubGraphOutputFactory {
                     .build();
             if( output instanceof StateSnapshot<State> subGraphSnapshotOutput ) {
                 return new SubGraphSnapshotOutput<>( subGraphSnapshotOutput, subGraphId, metadata );
+            }
+            if( output instanceof StreamingOutput<State> streamingOutput ) {
+                return new SubGraphStreamingOutput<>( streamingOutput, subGraphId, metadata );
             }
             return new SubGraphOutput<>( output, subGraphId, metadata );
         }
