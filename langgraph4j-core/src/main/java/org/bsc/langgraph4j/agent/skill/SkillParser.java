@@ -3,6 +3,7 @@ package org.bsc.langgraph4j.agent.skill;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class SkillParser {
 
@@ -13,6 +14,9 @@ public class SkillParser {
 
     // YAML flow sequence item: a double quoted, single quoted or plain scalar, followed by a comma or by the end
     private static final Pattern FLOW_SEQUENCE_ITEM = Pattern.compile("\\G\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s,\\[\\]{}\"'](?:[^,\\[\\]{}]*[^\\s,\\[\\]{}])?)\\s*(?:,|$)");
+
+    // YAML mapping entry: a plain key, followed by a colon and by a blank or by the end of the line
+    private static final Pattern MAPPING_ENTRY = Pattern.compile("[^\\s\"'\\[{].*?:(?:\\s.*)?");
 
     public record FrontMatter( Map<String, Object> values ) {
 
@@ -94,19 +98,20 @@ public class SkillParser {
             return;
         }
 
-        parseFrontMatter(markdown.substring(openingDelimiterEnd, delimiter.start()).trim());
+        frontMatter.putAll(parseMapping(markdown.substring(openingDelimiterEnd, delimiter.start()).split("\\R", -1)));
         content = markdown.substring(delimiter.end()).trim();
 
     }
 
-    private void parseFrontMatter(String frontMatterSection) {
-        String[] lines = frontMatterSection.split("\\R", -1);
+    private Map<String,Object> parseMapping(String[] lines) {
+        final var mapping = new HashMap<String,Object>();
 
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             String trimmedLine = line.trim();
+            int indent = leadingWhitespaceCount(line);
 
-            if (trimmedLine.isEmpty()) {
+            if (isBlankOrComment(trimmedLine)) {
                 continue;
             }
 
@@ -118,19 +123,11 @@ public class SkillParser {
 
                 final var blockHeader = BLOCK_SCALAR_HEADER.matcher(value);
                 if (blockHeader.matches()) {
-                    List<String> blockLines = new ArrayList<>();
-
-                    while (i + 1 < lines.length) {
-                        String nextLine = lines[i + 1];
-                        if (!nextLine.isEmpty() && !Character.isWhitespace(nextLine.charAt(0))) {
-                            break;
-                        }
-                        blockLines.add(nextLine);
-                        i++;
-                    }
+                    final var blockLines = nestedLines(lines, i + 1, indent);
+                    i += blockLines.size();
 
                     final var blockValue = normalizeBlockValue(blockLines);
-                    frontMatter.put(key, ">".equals(blockHeader.group(1)) ? foldLines(blockValue) : blockValue);
+                    mapping.put(key, ">".equals(blockHeader.group(1)) ? foldLines(blockValue) : blockValue);
                     continue;
                 }
 
@@ -142,39 +139,91 @@ public class SkillParser {
                     List<String> arrayItems = new ArrayList<>();
 
                     while (i + 1 < lines.length) {
-                        String nextLine = lines[i + 1];
-                        String trimmedNext = nextLine.trim();
-                        if (!trimmedNext.startsWith("- ")) {
+                        String trimmedNext = lines[i + 1].trim();
+                        if (isBlankOrComment(trimmedNext)) {
+                            i++;
+                            continue;
+                        }
+                        if (!trimmedNext.equals("-") && !trimmedNext.startsWith("- ")) {
                             break;
                         }
-                        arrayItems.add(removeQuotes(trimmedNext.substring(2).trim()));
                         i++;
+                        final var itemLines = nestedLines(lines, i + 1, leadingWhitespaceCount(lines[i]));
+                        i += itemLines.size();
+                        arrayItems.add(removeQuotes(joinLines(trimmedNext.substring(1).trim(), itemLines)));
                     }
 
                     if (!arrayItems.isEmpty()) {
-                        frontMatter.put(key, arrayItems);
+                        mapping.put(key, arrayItems);
                         continue;
                     }
                 }
 
-                // Handle YAML flow sequence (array syntax on one line):
+                final var valueLines = nestedLines(lines, i + 1, indent);
+                i += valueLines.size();
+
+                // Handle YAML nested mapping:
+                //   key:
+                //     key1: value1
+                //     key2: value2
+                if (value.isEmpty() && !valueLines.isEmpty() && MAPPING_ENTRY.matcher(valueLines.get(0).trim()).matches()) {
+                    mapping.put(key, parseMapping(valueLines.toArray(String[]::new)));
+                    continue;
+                }
+
+                value = joinLines(value, valueLines);
+
+                // Handle YAML flow sequence (array syntax in brackets):
                 //   key: [item1, "item2"]
                 final var flowItems = parseFlowSequence(value);
                 if (flowItems != null) {
-                    frontMatter.put(key, flowItems);
+                    mapping.put(key, flowItems);
                     continue;
                 }
 
                 // Removes surrounding quotes from a value string if present.
                 value = removeQuotes(value);
 
-                frontMatter.put(key, value);
+                mapping.put(key, value);
             }
         }
+        return mapping;
     }
 
     /**
-     * Reads the items of a YAML flow sequence written on one line, like {@code [Read, "Grep"]}.
+     * Returns the lines from the given index on that belong to an entry with the given indentation:
+     * the ones that are blank or indented more than it.
+     */
+    private List<String> nestedLines(String[] lines, int from, int indent) {
+        int to = from;
+        while (to < lines.length && (lines[to].isBlank() || leadingWhitespaceCount(lines[to]) > indent)) {
+            to++;
+        }
+        return Arrays.asList(lines).subList(from, to);
+    }
+
+    private boolean isBlankOrComment(String trimmedLine) {
+        return trimmedLine.isEmpty() || trimmedLine.startsWith("#");
+    }
+
+    /**
+     * Joins a plain or quoted value with the lines it continues on, folded as in YAML.
+     */
+    private String joinLines(String value, List<String> continuationLines) {
+        final var result = new StringBuilder(value);
+        for (String line : continuationLines) {
+            final var trimmedLine = line.trim();
+            final boolean quoted = !result.isEmpty() && "\"'".indexOf(result.charAt(0)) >= 0;
+            // a line starting with # is a comment, unless it is inside quotes
+            if (quoted || !trimmedLine.startsWith("#")) {
+                result.append(result.isEmpty() ? "" : "\n").append(trimmedLine);
+            }
+        }
+        return foldLines(result.toString());
+    }
+
+    /**
+     * Reads the items of a YAML flow sequence, like {@code [Read, "Grep"]}.
      * @return the items, or {@code null} if the value is not a flow sequence
      */
     private List<String> parseFlowSequence(String value) {

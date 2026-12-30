@@ -1,6 +1,7 @@
 package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.*;
+import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.prebuilt.MessagesState;
 import org.bsc.langgraph4j.serializer.StateSerializer;
 import org.bsc.langgraph4j.serializer.plain_text.jackson.JacksonStateSerializer;
@@ -8,8 +9,11 @@ import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.state.StateSnapshot;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,6 +81,31 @@ class FileSystemSaverV2Test implements LG4JLoggable {
                         });
             }
         }
+    }
+
+    @Test
+    void largeBinaryHistorySurvivesReopeningAndRelease(@TempDir Path dir) throws Exception {
+        final var config = RunnableConfig.builder().threadId("large").build();
+        final var saver = new FileSystemSaverV2(dir, StateSerializerEnum.BINARY.value);
+        // Together these checkpoints exceed Jackson's 20,000,000-character limit after Base64 encoding.
+        final var first = "a".repeat(8_000_000);
+        final var second = "b".repeat(8_000_000);
+        saver.put(config, new Checkpoint("cp1", Map.of("text", first), "node1", "node2"));
+        saver.put(config, new Checkpoint("cp2", Map.of("text", second), "node2", "node3"));
+
+        final var reopened = new FileSystemSaverV2(dir, StateSerializerEnum.BINARY.value);
+        assertEquals(List.of("cp2", "cp1"), reopened.list(config).stream().map(Checkpoint::id).toList());
+        assertEquals(second, reopened.get(config).orElseThrow().state().get("text"));
+
+        final var interruption = InterruptionMetadata.builder("node3", new State(Map.of())).reason("pause").build();
+        reopened.registerInterruption(config, interruption).join();
+        reopened.put(config, new Checkpoint("cp3", Map.of(), "node3", END));
+        final var released = reopened.release(config);
+        final var archived = reopened.tag(config, released.version().orElseThrow()).orElseThrow();
+        assertEquals("cp3", archived.lastCheckpoint().orElseThrow().id());
+        final var history = List.copyOf(archived.checkpoints());
+        assertEquals(3, history.size());
+        assertEquals(first, history.get(2).state().get("text"));
     }
 
     @ParameterizedTest
@@ -449,6 +478,39 @@ class FileSystemSaverV2Test implements LG4JLoggable {
         }
         finally {
             saver.release( runnableConfig );
+        }
+    }
+
+    // Arabic/Persian default locales render %d with non-ASCII digits; release filenames must stay ASCII
+    // so that lastVersion() can find them again and a second release does not overwrite the first
+    @ParameterizedTest
+    @ValueSource(strings = {"ar-EG", "ar-SA", "fa-IR"})
+    void releaseVersionsAreAsciiUnderNonLatinDefaultLocale(String languageTag, @TempDir java.nio.file.Path dir) throws Exception {
+        final var previous = java.util.Locale.getDefault();
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag(languageTag));
+        try {
+            final var config = RunnableConfig.builder().threadId("thread-locale").build();
+            final var saver = new FileSystemSaverV2(dir, StateSerializerEnum.JSON.value);
+
+            for (int release = 1; release <= 2; release++) {
+                saver.put(config, Checkpoint.builder()
+                        .id("cp" + release)
+                        .nodeId("node1")
+                        .nextNodeId("node2")
+                        .state(new org.bsc.langgraph4j.state.AgentState(Map.of()))
+                        .build());
+                final var tag = saver.release(config);
+                assertEquals(release, tag.version().orElseThrow());
+            }
+
+            final var released = dir.resolve("released");
+            for (int version = 1; version <= 2; version++) {
+                final var name = "thread-thread-locale-v" + version + ".json";
+                assertTrue(java.nio.file.Files.exists(released.resolve(name)), name);
+            }
+            assertEquals("cp1", saver.tag(config, 1).orElseThrow().lastCheckpoint().orElseThrow().id());
+        } finally {
+            java.util.Locale.setDefault(previous);
         }
     }
 
