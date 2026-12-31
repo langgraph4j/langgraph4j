@@ -1,5 +1,7 @@
 package org.bsc.langgraph4j.checkpoint;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.bsc.langgraph4j.LG4JLoggable;
 import org.bsc.langgraph4j.RunnableConfig;
@@ -18,6 +20,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.LinkedList;
+import java.util.Locale;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -41,8 +44,12 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
     private final Path targetFolder;
     /** Serializer for the checkpoint list nested in each JSON file. */
     private final Serializer<LinkedList<Checkpoint>> checkpointsSerializer;
-    /** Mapper used only for the outer file envelope. */
-    private final JsonMapper jsonMapper = new JsonMapper();
+    /** Binary histories occupy one Base64 string that can exceed Jackson's default read limit. */
+    private final JsonMapper jsonMapper = new JsonMapper(JsonFactory.builder()
+            .streamReadConstraints(StreamReadConstraints.defaults().rebuild()
+                    .maxStringLength(Integer.MAX_VALUE)
+                    .build())
+            .build());
 
     /**
      * Opens or creates a checkpoint directory for a checkpoint-list serializer.
@@ -313,7 +320,8 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
             Files.createDirectory(releasedPath);
         }
 
-        var releasedFilename = "%s-v%d%s".formatted(baseName(config), ++lastVersion, extension());
+        // Locale.ROOT: the default locale can render %d with non-ASCII digits, which lastVersion() cannot parse back
+        var releasedFilename = String.format(Locale.ROOT, "%s-v%d%s", baseName(config), ++lastVersion, extension());
 
         releasedPath = releasedPath.resolve(releasedFilename);
 
@@ -408,7 +416,7 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
         }
 
 
-        final var backupFilename = "%s-v%d%s".formatted(baseName(threadId), version$, extension());
+        final var backupFilename = String.format(Locale.ROOT, "%s-v%d%s", baseName(threadId), version$, extension());
 
         releasedPath = releasedPath.resolve(backupFilename);
 

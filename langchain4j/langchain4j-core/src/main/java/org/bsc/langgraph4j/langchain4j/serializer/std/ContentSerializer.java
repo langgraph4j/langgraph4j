@@ -23,8 +23,12 @@ public class ContentSerializer implements NullableObjectSerializer<Content>{
                 writeNullableUTF( imageContent.image().url()!=null ?
                        imageContent.image().url().toString() :
                         null, out );
-                out.writeUTF( imageContent.image().mimeType() );
-                StdSerializer.writeUTF( imageContent.image().base64Data(), out );
+                // an image given by URL has no MIME type and no base64 data.
+                // writeUTF() doesn't accept null, so an empty string stands for a missing MIME type
+                out.writeUTF( imageContent.image().mimeType()!=null ?
+                        imageContent.image().mimeType() :
+                        "" );
+                writeNullableUTF( imageContent.image().base64Data(), out );
             }
             default -> throw new UnsupportedOperationException("unsupported content type: %s".formatted(object.type().name()));
         }
@@ -41,15 +45,16 @@ public class ContentSerializer implements NullableObjectSerializer<Content>{
                 var detailLevel = (ImageContent.DetailLevel) in.readObject();
                 var url = readNullableUTF(in);
                 var mimeType = in.readUTF();
-                var base64Data = StdSerializer.readUTF(in);
+                var base64Data = readNullableUTF(in);
 
                 var imgBuilder = Image.builder();
 
                 url.ifPresent(imgBuilder::url);
+                if( !mimeType.isEmpty() ) {
+                    imgBuilder.mimeType(mimeType);
+                }
+                base64Data.ifPresent(imgBuilder::base64Data);
 
-                imgBuilder.mimeType(mimeType)
-                        .base64Data(base64Data)
-                        ;
                 yield ImageContent.from(imgBuilder.build(), detailLevel);
             }
             default -> throw new UnsupportedOperationException("unsupported content type: %s".formatted(type.name()));

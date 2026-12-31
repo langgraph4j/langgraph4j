@@ -45,6 +45,7 @@ import static org.bsc.langgraph4j.utils.FutureUtils.awaitCompletion;
  */
 public final class CompiledGraph<State extends AgentState> implements GraphDefinition<State>, LG4JLoggable {
 
+    private static final String SUBGRAPH_INTERRUPTED = "__SUBGRAPH_INTERRUPTED__";
     private static final String INTERRUPT_AFTER = "__INTERRUPTED__";
 
     /**
@@ -276,7 +277,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                 .checkPointId(branchCheckpoint.id())
                 .nextNode(nextNodeId);
 
-        if (stateGraph.nodes.isSubgraphNode(branchCheckpoint.nextNodeId())) {
+        if (nodes.get(branchCheckpoint.nextNodeId()) instanceof SubCompiledGraphNodeAction<State>
+                && shouldResumeSubgraph(branchCheckpoint)) {
             runnableConfigBuilder.putMetadata(RunnableConfig.SUBGRAPH_RESUME_UPDATE_DATA, values);
         }
 
@@ -387,12 +389,19 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         return compileConfig.interruptsBefore().contains(nodeId);
     }
 
-    private boolean shouldInterruptAfter(String nodeId, String currentNodeId) {
-        if (nodeId == null || Objects.equals(nodeId, currentNodeId)) { // FIX RESUME ERROR
+    private boolean shouldInterruptAfter(String nodeId, String nextNodeId) {
+        if (nodeId == null) {
             return false;
         }
-        return (compileConfig.interruptBeforeEdge() && Objects.equals(nodeId, INTERRUPT_AFTER)) ||
+        return (compileConfig.interruptBeforeEdge() && Objects.equals(nextNodeId, INTERRUPT_AFTER)) ||
                 compileConfig.interruptsAfter().contains(nodeId);
+    }
+
+    private boolean shouldResumeSubgraph(Checkpoint checkpoint) {
+        // A child thread can still hold an unfinished checkpoint from a previous run.
+        return SUBGRAPH_INTERRUPTED.equals(checkpoint.nodeId())
+                || (!shouldInterruptBefore(checkpoint.nextNodeId(), checkpoint.nodeId())
+                    && !shouldInterruptAfter(checkpoint.nodeId(), checkpoint.nextNodeId()));
     }
 
     Map<String, Object> initialStateFromSchema() {
@@ -655,7 +664,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                 context = new Context(startCheckpoint);
 
                 final var startCheckpointNextNodeAction = nodes.get(startCheckpoint.nextNodeId());
-                if (startCheckpointNextNodeAction instanceof SubCompiledGraphNodeAction<State> action) {
+                if (startCheckpointNextNodeAction instanceof SubCompiledGraphNodeAction<State> action
+                        && shouldResumeSubgraph(startCheckpoint)) {
 
                     // RESUME FORM SUBGRAPH DETECTED
                     final var resumeUpdateData = optionalResumeUpdateData
@@ -697,7 +707,10 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         private Optional<Checkpoint> addCheckpoint(RunnableConfig config, String nodeId, Map<String, Object> state, String nextNodeId) throws Exception {
             if (compileConfig.checkpointSaver().isPresent()) {
 
-                final var filteredState = (END.equals(nextNodeId)) ? mapOutput(state) : state;
+                // Keep the full state when the run pauses after this node, the output is mapped once the run ends
+                final var filteredState = END.equals(nextNodeId) && !shouldInterruptAfter(context.currentNodeId(), nextNodeId)
+                        ? mapOutput(state)
+                        : state;
 
                 final var cp = Checkpoint.builder()
                         .nodeId(nodeId)
@@ -856,6 +869,9 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                     final var resultFromEmbed = embedResult.get();
                                     // The outgoing edge needs the completed node's state.
                                     if (resultFromEmbed.isCancelled() || resultFromEmbed.isInterruptionMetadata()) {
+                                        if (action instanceof SubCompiledGraphNodeAction<?> && resultFromEmbed.isInterruptionMetadata()) {
+                                            addCheckpoint(config, SUBGRAPH_INTERRUPTED, context.currentState(), nodeId);
+                                        }
                                         log.trace("Execution stopped during embedded generator for nodeId: [{}] result:\n {}",
                                                 nodeId,
                                                 resultFromEmbed);
@@ -970,6 +986,11 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
 
                 final var maxIterations = config.recursionLimit().orElse(compileConfig.recursionLimit());
                 var iteration = 0;
+                // True once the current node has run and its outgoing edge has been resolved.
+                // After the START branch (or a resume) currentNodeId is set to the node to run
+                // while nextNodeId is not yet resolved, so an interrupt-after check must not
+                // run until the node has actually completed.
+                var nodeExecuted = false;
                 for (; ; ) {
                     if ($1.isCancelled()) {
                         break;
@@ -1013,6 +1034,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                 buildNodeOutput(context.currentNodeId(), config);
 
                         context.setCurrentNodeId(context.nextNodeId());
+                        nodeExecuted = false;
 
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.of(output));
@@ -1026,22 +1048,16 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         context.setNextNodeId(nextNodeCommand.gotoNode());
                         context.setCurrentState(nextNodeCommand.update());
                         context.setCurrentNodeId(null);
-
-                        if (END.equals(context.nextNodeId())) {
-                            // No subsequent node will save the state produced by the resumed edge.
-                            addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
-                        }
                     }
 
-                    if (END.equals(context.nextNodeId())) {
-                        context.reset();
-                        $1.dispatchAsync(
-                                AsyncGenerator.Data.of(buildNodeOutput(END, config)));
-                        continue;
+                    if (resumeFrom.isPresent() && END.equals(context.nextNodeId())
+                            && compileConfig.interruptsAfter().contains(resumeFrom.get())) {
+                        // No subsequent node will save the resumed state.
+                        addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
                     }
 
-                    // CHECK ON PREVIOUS NODE
-                    if (shouldInterruptAfter(context.currentNodeId(), context.nextNodeId())) {
+                    // CHECK ON PREVIOUS NODE (also when it routes to END)
+                    if (nodeExecuted && shouldInterruptAfter(context.currentNodeId(), context.nextNodeId())) {
                         final var interruptionMetadata = InterruptionMetadata.builder(
                                         context.currentNodeId(),
                                         cloneState(context.currentState(), config))
@@ -1055,6 +1071,13 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.done(interruptionMetadata));
                         break;
+                    }
+
+                    if (END.equals(context.nextNodeId())) {
+                        context.reset();
+                        $1.dispatchAsync(
+                                AsyncGenerator.Data.of(buildNodeOutput(END, config)));
+                        continue;
                     }
 
                     if (shouldInterruptBefore(context.nextNodeId(), context.currentNodeId())) {
@@ -1098,6 +1121,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         if (actionResult.isDone()) {
                             break;
                         }
+
+                        nodeExecuted = true;
 
                     } catch (InterruptedException ex) {
                         if ($1.isCancelled()) {

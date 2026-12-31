@@ -32,6 +32,26 @@ public abstract class StateSerializer<State extends AgentState> implements Seria
         return stateFactory.apply( data);
     }
 
+    @Override
+    public State cloneObject( State state ) throws IOException, ClassNotFoundException {
+        final var clone = Serializer.super.cloneObject( state );
+        if( transientAttributeSet.isEmpty() ) {
+            return clone;
+        }
+
+        // The transient values kept in memory are shared by all the runs that use this serializer,
+        // so they may already belong to another run: take them from the cloned state instead.
+        final var data = new HashMap<>( clone.data() );
+        for( String key : transientAttributeSet ) {
+            if( state.data().containsKey(key) ) {
+                data.put(key, state.data().get(key));
+            } else {
+                data.remove(key);
+            }
+        }
+        return stateFactory.apply(data);
+    }
+
     public final State cloneObject( Map<String,Object> data) throws IOException, ClassNotFoundException {
         Objects.requireNonNull( data, "data cannot be null");
         return cloneObject( stateFactory().apply(data) );

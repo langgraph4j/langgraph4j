@@ -2,6 +2,149 @@
 
 
 
+<!-- "name: v1.9.17" is a release tag -->
+
+## [v1.9.17](https://github.com/langgraph4j/langgraph4j/releases/tag/v1.9.17) (2026-12-31)
+
+### Features
+
+ *  **core**  add SubGraphStreamingOutput for chunks streamed inside a subgraph (#550) ([d765f420af5cd09](https://github.com/langgraph4j/langgraph4j/commit/d765f420af5cd098bc4605886d625cf9759e0ec5))
+     > A node that streams inside a compiled subgraph now emits SubGraphStreamingOutput,
+     > so its chunks can be told apart from the final SubGraphOutput of the node.
+
+
+### Bug Fixes
+
+ -  **core**  keep the transient attributes of concurrent runs apart (#561) ([da20a5324910d2b](https://github.com/langgraph4j/langgraph4j/commit/da20a5324910d2bc3f2db72bc340e9ad4dbb76db))
+
+ -  **sqlite-saver**  load the latest released tag and its checkpoints ([e858b35359dda78](https://github.com/langgraph4j/langgraph4j/commit/e858b35359dda786ee8cb45dd0264bf283934775))
+     > Select one matching release before joining checkpoints. Return the stored version for lastTag and an empty Optional when no tag matches.
+
+ -  **FileSystemSaverV2**  increase max string length for JSON parsing ([7db560d82cff1fd](https://github.com/langgraph4j/langgraph4j/commit/7db560d82cff1fde2c0cb6d5531f45156274c603))
+     > resolve #558
+
+ -  **core**  honor interruptAfter for self-looping nodes ([9b7e1245a636612](https://github.com/langgraph4j/langgraph4j/commit/9b7e1245a636612129bea83dd98743e6ff25f794))
+
+ -  **core**  keep the wrapped output in SubGraphOutput so streaming chunks can be told apart (#550) ([2389d95d99a0909](https://github.com/langgraph4j/langgraph4j/commit/2389d95d99a0909f94c7d6b29e9cf51b24d5ab48))
+
+
+
+### Test
+
+ -  **FileSystemSaverV2Test**  add test for large binary history persistence ([aa45b7cc04599c9](https://github.com/langgraph4j/langgraph4j/commit/aa45b7cc04599c91b6a58eaa4f88089a06abba48))
+    > work on #558
+
+ -  **core**  reproduce subgraph streaming chunks indistinguishable from node output (#550) ([0a1721f0b286595](https://github.com/langgraph4j/langgraph4j/commit/0a1721f0b2865957276570fd83aaf4cf952d6d92))
+
+
+### Documentation
+
+ -  update changelog ([8c303c9dfbcba05](https://github.com/langgraph4j/langgraph4j/commit/8c303c9dfbcba05acdcb0f702e3d2486abc119c4))
+
+
+### ALM
+
+ -  bump to next version 1.9.17 ([face174d91d9c51](https://github.com/langgraph4j/langgraph4j/commit/face174d91d9c5125e6a7baf7ddd324b1af45421))
+
+ -  update dependencies for langchain4j and spring-ai versions ([f5a917c22d4ade1](https://github.com/langgraph4j/langgraph4j/commit/f5a917c22d4ade17a4a1fd9353bfca331cd89783))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([d416e59e87b22a4](https://github.com/langgraph4j/langgraph4j/commit/d416e59e87b22a4c295d1a2663fee30a26c9ba90))
+
+
+
+
+
+
+<!-- "name: v1.9.16" is a release tag -->
+
+## [v1.9.16](https://github.com/langgraph4j/langgraph4j/releases/tag/v1.9.16) (2026-12-28)
+
+### Features
+
+ *  **core**  add mergeMapAllowingNull to support merge Map allowing null values ([69ead8babe38357](https://github.com/langgraph4j/langgraph4j/commit/69ead8babe383574569b1fd67d9f48f7331ca4bd))
+     > work on #553
+
+
+### Bug Fixes
+
+ -  **DynamoDB**  format release version numbers with Locale.ROOT ([97e2409cc69a92f](https://github.com/langgraph4j/langgraph4j/commit/97e2409cc69a92fe94e340ac5e940dc29048ab56))
+
+ -  **core**  keep nested and wrapped lines with their key in skill front matter ([935860ad5f92056](https://github.com/langgraph4j/langgraph4j/commit/935860ad5f920561684d45acae7963f118fe4d09))
+     > Indented lines were read as new top-level entries, so a nested
+     > &#x60;metadata.name&#x60; replaced the skill name and a description wrapped on
+     > more lines was cut.
+
+ -  **langchain4j**  leave null image fields unset when reading JSON ([ea404679d6022f2](https://github.com/langgraph4j/langgraph4j/commit/ea404679d6022f24f74ccae61eee1862b991e0df))
+
+ -  **langchain4j**  write images given by URL in the std serializer ([91a6b6780ce9a03](https://github.com/langgraph4j/langgraph4j/commit/91a6b6780ce9a035d65332638d1fbed4c7d6c1d4))
+
+ -  **core**  keep the full state when pausing before END and save the resumed state ([eb8f875a01a11d7](https://github.com/langgraph4j/langgraph4j/commit/eb8f875a01a11d7a1c3da93a37e4f5abc5f02849))
+
+ -  **core**  honor interruptAfter when the node routes to END ([7d902db4a20572d](https://github.com/langgraph4j/langgraph4j/commit/7d902db4a20572d6b9098f086351759fff583cf7))
+     > The END check in CompiledGraph.Emitter ran before shouldInterruptAfter, so a node that routed to END never paused. Check interrupt-after first; on resume currentNodeId is null, so the graph goes on to END.
+
+ -  **core**  record child interruptions on the parent checkpoint ([76991b00c77f30f](https://github.com/langgraph4j/langgraph4j/commit/76991b00c77f30fbb5eccd2c8f8aa1490c8e2a44))
+
+ -  **filesystem-saver**  format release version numbers with Locale.ROOT ([7f579e608c2451b](https://github.com/langgraph4j/langgraph4j/commit/7f579e608c2451b31a49042479a235b3a04010b6))
+     > String.formatted uses the default locale, so under ar-EG, ar-SA or fa-IR
+     > the release file name got non-ASCII digits (thread-x-v&lt;arabic-indic 1&gt;).
+     > lastVersion() matches \d+ (ASCII only), never found those files, and every
+     > release was written as version 1, replacing the previous archive.
+
+ -  **core**  keep null values in CollectionsUtils.mergeMap ([b2fa64e3b965797](https://github.com/langgraph4j/langgraph4j/commit/b2fa64e3b96579755a821a2af2d1c2bec8d6713f))
+     > A null value in a state update resets the channel to its default, so
+     > update maps may legally hold nulls. Both mergeMap variants collected
+     > into Collectors.toUnmodifiableMap, which rejects null values, so
+     > merging such a map threw a NullPointerException. mergeMap is used by
+     > Command.withMergedUpdate, the subgraph resume path in CompiledGraph,
+     > LC4jToolService and by node/edge hooks that merge a node&#x27;s result.
+     > Merge into a LinkedHashMap instead and return an unmodifiable view.
+     > The two-argument variant still throws IllegalStateException on a
+     > duplicate key, and the three-argument variant still resolves
+     > duplicates with the merge function.
+
+ -  **core**  start subgraphs after a parent pause ([3e2d09d7e75f574](https://github.com/langgraph4j/langgraph4j/commit/3e2d09d7e75f574882ea06392f1cbff1e47c2889))
+     > Check the child thread at declared parent pauses before forwarding state updates or resuming. Cover both first entry and resumption inside a compiled subgraph.
+
+
+### Refactor
+
+ -  **core**  update Command to use mergeMapAllowingNull for null value handling ([47133855c71f151](https://github.com/langgraph4j/langgraph4j/commit/47133855c71f15162eabdafd5c7423be605e4caf))
+    > work on #553
+
+
+### Test
+
+ -  **core**  update CollectionsUtilsTest to use mergeMapAllowingNull for null value handling ([d75455d4b99634f](https://github.com/langgraph4j/langgraph4j/commit/d75455d4b99634f0d3671921ab8045899a93bb51))
+    > work on #553
+
+ -  **langchain4j**  round-trip an image URL with Jackson ([23643e5ea8f7f66](https://github.com/langgraph4j/langgraph4j/commit/23643e5ea8f7f66187321c547bcb8b59e212260b))
+
+ -  **langchain4j**  round-trip an image URL with the std serializer ([f241d8181287d74](https://github.com/langgraph4j/langgraph4j/commit/f241d8181287d7436366fec091852e39f920f956))
+
+ -  **core**  cover output mapper and resume data after interruptAfter before END ([2747b288ad30c73](https://github.com/langgraph4j/langgraph4j/commit/2747b288ad30c73f616580dc98bc4f4117d16b27))
+
+ -  **how-tos**  expect Issue100Test to stop at B with interruptAfter("B") ([b6cabad2cd5dafc](https://github.com/langgraph4j/langgraph4j/commit/b6cabad2cd5dafca34bad8a7f39a057a5332342f))
+
+ -  **core**  interruptAfter on a node whose next edge resolves to END ([193a6e38a1546a7](https://github.com/langgraph4j/langgraph4j/commit/193a6e38a1546a7f9edd46f4a9fe2d0f46c714e2))
+
+
+### Documentation
+
+ -  update changelog ([d52c110d6ba566b](https://github.com/langgraph4j/langgraph4j/commit/d52c110d6ba566b290e87a900f5d770e1b0af5b3))
+
+
+### ALM
+
+ -  bump to next version 1.9.16 ([ca535165f244589](https://github.com/langgraph4j/langgraph4j/commit/ca535165f24458921edf562c07f4c6886bda0a6f))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([50bcdf53389de14](https://github.com/langgraph4j/langgraph4j/commit/50bcdf53389de14d3c0d1c7b0aceae381c4d176a))
+
+
+
+
+
+
 <!-- "name: v1.9.15" is a release tag -->
 
 ## [v1.9.15](https://github.com/bsorrentino/langgraph4j/releases/tag/v1.9.15) (2026-12-20)
