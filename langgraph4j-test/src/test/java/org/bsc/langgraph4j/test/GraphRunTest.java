@@ -147,4 +147,16 @@ public class GraphRunTest {
 
         assertThrows(AssertionError.class, () -> run.assertVisitedInOrder("model", "model"));
     }
+
+    @Test
+    void a_node_streaming_inside_a_subgraph_is_recorded_once_whatever_the_number_of_chunks() throws Exception {
+        var graph = new StateGraph<>(AgentState::new)
+                .addNode("agent", streaming())
+                .addEdge(START, "agent")
+                .addEdge("agent", END)
+                .compile();
+
+        GraphRun.of(graph).invoke(Map.of())
+                .assertVisitedExactly(START, START, "model", END, "agent", END);
+    }
 }

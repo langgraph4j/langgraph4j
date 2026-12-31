@@ -5,6 +5,7 @@ import org.bsc.langgraph4j.NodeOutput;
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.state.AgentState;
 import org.bsc.langgraph4j.streaming.StreamingOutput;
+import org.bsc.langgraph4j.subgraph.SubGraphStreamingOutput;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -83,7 +84,7 @@ public final class GraphRun<State extends AgentState> {
             List<String> nodes = new ArrayList<>();
             State last = null;
             for (NodeOutput<State> output : graph.stream(inputs, config)) {
-                if (!(output instanceof StreamingOutput)) {
+                if (!(output instanceof StreamingOutput) && !(output instanceof SubGraphStreamingOutput)) {
                     nodes.add(output.node());
                 }
                 last = output.state();
