@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static java.util.concurrent.CompletableFuture.completedFuture;
 import static org.bsc.langgraph4j.StateGraph.END;
@@ -270,6 +271,62 @@ public class LG4JCancellationTest {
             assertTrue(nextNodeRan.get(), "resume did not run the next node");
         } finally {
             pending.complete(Map.of());
+            generator.cancel(true);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, false", "true, false", "false, true", "true, true"})
+    void lateCompletionCannotOverwriteAResumedThread(boolean mayInterruptIfRunning, boolean waitOnEdge) throws Exception {
+        var executionThreads = ConcurrentHashMap.<Thread>newKeySet();
+        var entered = new CountDownLatch(1);
+        var pending = new CompletableFuture<String>();
+        var saver = new MemorySaver();
+        var routes = new AtomicInteger();
+        var graph = trackedGraph(executionThreads)
+                .addNode("waiting", (state, config) -> {
+                    if (entered.getCount() == 0) {
+                        return completedFuture(Map.of("result", "resumed"));
+                    }
+                    if (waitOnEdge) {
+                        return completedFuture(Map.of("result", "late"));
+                    }
+                    entered.countDown();
+                    return pending.thenApply(ignored -> Map.of("result", "late"));
+                })
+                .addEdge(START, "waiting")
+                .addConditionalEdges("waiting", state -> {
+                    routes.incrementAndGet();
+                    if (waitOnEdge && entered.getCount() > 0) {
+                        entered.countDown();
+                        return pending;
+                    }
+                    return completedFuture("done");
+                }, Map.of("done", END))
+                .compile(CompileConfig.builder().checkpointSaver(saver).releaseThread(false).build());
+
+        var config = RunnableConfig.builder()
+                .threadId("resume-before-completion")
+                .emitterExecutor(newThreadPerTask("resume-before-completion"))
+                .build();
+        var generator = graph.stream(GraphInput.noArgs(), config);
+        try {
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            assertTrue(generator.cancel(mayInterruptIfRunning));
+            assertTrue(generator.next().isDone());
+            assertTrue(GraphResult.from(generator).isCancelled());
+
+            var resumed = graph.stream(GraphInput.resume(), config).toCompletableFuture();
+            assertTrue(GraphResult.from(resumed.get(5, TimeUnit.SECONDS)).isStateData());
+            var checkpoint = saver.get(config).orElseThrow();
+            assertEquals("resumed", checkpoint.state().get("result"));
+
+            pending.complete("done");
+            awaitGraphExecution(executionThreads);
+            assertEquals(checkpoint.id(), saver.get(config).orElseThrow().id());
+            assertEquals(waitOnEdge ? 2 : 1, routes.get());
+        } finally {
+            pending.complete("done");
             generator.cancel(true);
         }
     }
