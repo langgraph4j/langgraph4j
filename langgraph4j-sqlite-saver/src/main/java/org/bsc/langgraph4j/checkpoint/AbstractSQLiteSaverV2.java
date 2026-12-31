@@ -29,8 +29,6 @@ public abstract class AbstractSQLiteSaverV2 extends AbstractSQLiteSaver {
                 .orElseGet( () -> sqlSelectTag.formatted(""));
 
         return exec(conn -> {
-            final var checkpoints = new LinkedList<Checkpoint>();
-
             try (var ps = conn.prepareStatement( sqlSelectTag$)) {
                 var index = 0;
                 if( threadRowId.isPresent() ) {
@@ -44,8 +42,12 @@ public abstract class AbstractSQLiteSaverV2 extends AbstractSQLiteSaver {
                     ps.setInt(++index, version);
                 }
                 try (var rs = ps.executeQuery()) {
-                    while (rs.next()) {
-
+                    if (!rs.next()) {
+                        return Optional.empty();
+                    }
+                    final var releasedVersion = rs.getInt("released_version");
+                    final var checkpoints = new LinkedList<Checkpoint>();
+                    do {
                         final var checkpoint = new Checkpoint.Builder()
                                 .id(rs.getString("checkpoint_id"))
                                 .nodeId(rs.getString("node_id"))
@@ -55,11 +57,10 @@ public abstract class AbstractSQLiteSaverV2 extends AbstractSQLiteSaver {
                                 .build();
 
                         checkpoints.addLast(checkpoint);
-
-                    }
+                    } while (rs.next());
+                    return Optional.of(new Tag(threadId(config), releasedVersion, checkpoints));
                 }
             }
-            return Optional.of(new Tag(threadId(config), version, checkpoints));
         });
     }
 
