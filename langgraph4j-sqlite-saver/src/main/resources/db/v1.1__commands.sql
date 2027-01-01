@@ -17,7 +17,7 @@ SELECT  c.checkpoint_id,
         c.saved_at
 FROM matched_thread t
 JOIN LG4JCheckpoint c ON c.thread_id = t.thread_id
-ORDER BY c.saved_at DESC
+ORDER BY c.saved_at DESC, c.rowid DESC
 
 -- sqlUpsertThread
 INSERT INTO LG4JThread (thread_name)
