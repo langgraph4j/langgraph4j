@@ -12,12 +12,14 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RedissonClient;
+import org.redisson.client.codec.StringCodec;
 import org.redisson.config.Config;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -154,5 +156,69 @@ public class RedisSaverTest extends AbstractCheckpointSaverTest {
         assertFalse(history.isEmpty(), "Checkpoint with custom keys should be persisted");
 
         saver.release(RunnableConfig.empty());
+    }
+
+    private static RedissonClient redissonClient() {
+        Config config = new Config();
+        config.useSingleServer().setAddress(
+                "redis://" + redisContainer.getHost() + ":" + redisContainer.getMappedPort(REDIS_PORT));
+        return org.redisson.Redisson.create(config);
+    }
+
+    private static Checkpoint checkpointOf(String id) {
+        return Checkpoint.builder().id(id).nodeId("node").nextNodeId("next").state(Map.of()).build();
+    }
+
+    private static List<String> idsOf(RedisSaver saver, RunnableConfig config) {
+        return saver.list(config).stream().map(Checkpoint::id).toList();
+    }
+
+    /**
+     * The timestamp used as score is not always greater than the previous one: checkpoints can be
+     * saved in the same millisecond, or the clock can go back. A score in the future covers both.
+     */
+    @Test
+    public void newCheckpointIsTheLatestEvenIfTheClockDidNotAdvance() throws Exception {
+        var redissonClient = redissonClient();
+        try {
+            var saver = RedisSaver.builder().redissonClient(redissonClient).build();
+            var config = RunnableConfig.builder().threadId("thread-clock").build();
+            var naming = new DefaultKeyNamingStrategy();
+
+            saver.put(config, checkpointOf("clock-1"));
+            String threadId = redissonClient.<String>getBucket(
+                    naming.threadNameKey("thread-clock"), StringCodec.INSTANCE).get();
+            redissonClient.<String>getScoredSortedSet(naming.checkpointsKey(threadId), StringCodec.INSTANCE)
+                    .add(System.currentTimeMillis() + 60_000, "clock-1");
+
+            saver.put(config, checkpointOf("clock-2"));
+            saver.put(config, checkpointOf("clock-3"));
+
+            assertEquals(List.of("clock-3", "clock-2", "clock-1"), idsOf(saver, config));
+            saver.release(config);
+        } finally {
+            redissonClient.shutdown();
+        }
+    }
+
+    @Test
+    public void updatedCheckpointKeepsItsPosition() throws Exception {
+        var redissonClient = redissonClient();
+        try {
+            var saver = RedisSaver.builder().redissonClient(redissonClient).build();
+            var config = RunnableConfig.builder().threadId("thread-update-position").build();
+
+            var firstConfig = saver.put(config, checkpointOf("update-1"));
+            saver.put(config, checkpointOf("update-2"));
+            Thread.sleep(5); // the update happens later than the last insert
+
+            saver.put(firstConfig, checkpointOf("update-1-new"));
+
+            assertEquals(List.of("update-2", "update-1-new"), idsOf(saver, config));
+            assertEquals("update-2", saver.get(config).orElseThrow().id());
+            saver.release(config);
+        } finally {
+            redissonClient.shutdown();
+        }
     }
 }
