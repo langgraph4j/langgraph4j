@@ -177,6 +177,28 @@ public class ParallelNodeTest {
 
     }
 
+    @Test
+    public void asyncBranchCanCompleteOnItsOwnExecutor() throws Exception {
+        var executor = Executors.newSingleThreadExecutor();
+        var first = new CompletableFuture<Map<String, Object>>();
+        try {
+            var node = new ParallelNode<State>("bounded", List.of(
+                    (state, config) -> first,
+                    (state, config) -> completedFuture(Map.of("task", "SECOND"))
+            ), State.SCHEMA);
+            var config = RunnableConfig.builder().addParallelNodeExecutor("bounded", executor).build();
+            var result = compileParallelNodeAction(node).apply(State.of(Map.of()), config);
+
+            // Both branches are submitted before this callback on the only worker.
+            executor.execute(() -> first.complete(Map.of("task", "FIRST")));
+            var state = State.of(result.get(5, TimeUnit.SECONDS));
+            assertEquals(List.of("FIRST", "SECOND"), state.completedTasks());
+        } finally {
+            first.cancel(false); // Release the worker if the test times out.
+            executor.shutdownNow();
+        }
+    }
+
     private AsyncNodeActionWithConfig<State> createAsyncActionWithException(int taskId, Executor executor, Duration delay) {
 
         return ( state, config ) ->
