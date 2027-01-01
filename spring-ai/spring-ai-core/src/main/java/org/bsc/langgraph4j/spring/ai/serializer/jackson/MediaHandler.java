@@ -14,13 +14,18 @@ import org.springframework.util.MimeType;
 import java.io.IOException;
 import java.net.URL;
 
+import static java.util.Optional.ofNullable;
+
 public interface MediaHandler {
 
     // Tells how to read the "data" field when it isn't a byte array.
     // It's absent for a byte array, as in the media written by the previous versions
     String DATA_TYPE_FIELD = "dataType";
-    String TEXT_DATA = "text";
-    String URL_DATA = "url";
+    enum DataTypeValue {
+        BINARY, // BY DEFAULT
+        URL,
+        STRING
+    }
 
     class Serializer extends StdSerializer<Media> {
 
@@ -40,10 +45,15 @@ public interface MediaHandler {
             // the data is a byte array, a string (URI or base64) or a URL
             final var data = media.getData();
             if( data instanceof byte[] bytes ) {
+                //gen.writeStringField( DATA_TYPE_FIELD, DataTypeValue.BINARY.name() );
                 gen.writeBinaryField( "data", bytes );
             }
+            else if( data instanceof java.net.URL url ) {
+                gen.writeStringField( DATA_TYPE_FIELD, DataTypeValue.URL.name() );
+                gen.writeStringField( "data", url.toString() );
+            }
             else {
-                gen.writeStringField( DATA_TYPE_FIELD, data instanceof URL ? URL_DATA : TEXT_DATA );
+                gen.writeStringField( DATA_TYPE_FIELD, DataTypeValue.STRING.name() );
                 gen.writeStringField( "data", data.toString() );
             }
             gen.writeEndObject();
@@ -64,21 +74,25 @@ public interface MediaHandler {
             var nameNode = node.get("name");
             var mimeType = node.get("mimetype").asText();
             var dataNode = node.get("data");
-            var dataTypeNode = node.get( DATA_TYPE_FIELD );
+            var dataTypeNode = ofNullable(node.get(DATA_TYPE_FIELD))
+                    .map(n -> DataTypeValue.valueOf(n.asText()))
+                    .orElse(DataTypeValue.BINARY);
 
             var resultBuilder = Media.builder()
-                    .id(idNode.isNull() ? null : idNode.asText())
-                    .name( nameNode.isNull() ? null : nameNode.asText() )
+                    .id( idNode.isNull() ? null : idNode.asText())
+                    .name( nameNode.isNull() ? null : nameNode.asText())
                     .mimeType(MimeType.valueOf(mimeType));
-
-            if( dataTypeNode == null ) {
-                return resultBuilder.data( dataNode.binaryValue() ).build();
-            }
-
-            return switch( dataTypeNode.asText() ) {
-                case TEXT_DATA -> resultBuilder.data( dataNode.asText() ).build();
-                case URL_DATA -> resultBuilder.data( new URL( dataNode.asText() ) ).build();
-                default -> throw new IOException( "unsupported media data type: %s".formatted( dataTypeNode.asText() ) );
+            return switch( dataTypeNode ) {
+                case BINARY -> resultBuilder.data( dataNode.binaryValue() ).build();
+                case URL -> {
+                    try {
+                        final var uri = new java.net.URI(dataNode.asText());
+                        yield resultBuilder.data( uri.toURL() ).build();
+                    } catch (java.net.URISyntaxException | java.net.MalformedURLException e) {
+                        throw new IllegalArgumentException("invalid data type: '%s'".formatted(dataNode.asText()), e);
+                    }
+                }
+                case STRING -> resultBuilder.data( dataNode.asText() ).build();
             };
         }
     }
