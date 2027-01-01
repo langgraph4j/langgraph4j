@@ -14,8 +14,8 @@ public class MediaSerializer implements NullableObjectSerializer<Media> {
 
     // Markers written in place of the length of the byte array when the data isn't a byte array.
     // They are negative, so the media written by the previous versions can still be read
-    private static final int TEXT_DATA = -1;
-    private static final int URL_DATA = -2;
+    private static final int TEXT_DATA  = -1;
+    private static final int URL_DATA   = -2;
 
     @Override
     public void write(Media object, ObjectOutput out) throws IOException {
@@ -30,8 +30,12 @@ public class MediaSerializer implements NullableObjectSerializer<Media> {
             out.writeInt( bytes.length );
             out.write( bytes );
         }
+        else if( data instanceof URL) {
+            out.writeInt( URL_DATA );
+            StdSerializer.writeUTF( data.toString(), out );
+        }
         else {
-            out.writeInt( data instanceof URL ? URL_DATA : TEXT_DATA );
+            out.writeInt( TEXT_DATA );
             StdSerializer.writeUTF( data.toString(), out );
         }
     }
