@@ -24,6 +24,10 @@ public class NodeHooks<State extends AgentState> {
             super(type);
         }
 
+        public boolean hasCallsFor(String nodeId) {
+            return (callList != null && !callList.isEmpty()) || (callMap != null && callMap.containsKey(nodeId));
+        }
+
         void validate(GraphDefinition.Nodes<?> nodes) throws GraphStateException {
             if (callMap == null || callMap.isEmpty()) return;
 
@@ -44,7 +48,7 @@ public class NodeHooks<State extends AgentState> {
         }
 
         public CompletableFuture<State> apply(String nodeId, State state, RunnableConfig config, AgentStateFactory<State> stateFactory, Map<String, Channel<?>> schema) {
-            if (isEmpty()) {
+            if (!hasCallsFor(nodeId)) {
                 return completedFuture(state);
             }
 
@@ -75,7 +79,7 @@ public class NodeHooks<State extends AgentState> {
         }
 
         public CompletableFuture<Map<String, Object>> apply(String nodeId, State state, RunnableConfig config, Map<String, Object> partialResult) {
-            if (isEmpty()) {
+            if (!hasCallsFor(nodeId)) {
                 return completedFuture(partialResult);
             }
             return Stream.concat(callListAsStream(), callMapAsStream(nodeId))
@@ -113,7 +117,7 @@ public class NodeHooks<State extends AgentState> {
         }
 
         public CompletableFuture<Map<String, Object>> apply(String nodeId, State state, RunnableConfig config, AsyncNodeActionWithConfig<State> action) {
-            if (isEmpty()) {
+            if (!hasCallsFor(nodeId)) {
                 return action.apply(state, config);
             }
             return Stream.concat(callListAsStream(), callMapAsStream(nodeId))

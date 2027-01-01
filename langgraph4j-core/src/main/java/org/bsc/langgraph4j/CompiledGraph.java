@@ -797,9 +797,9 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                         // FIX #336
                                         // Streaming completed: call AfterHook here
                                         final Map<String, Object> partialResultAfterHook;
-                                        if (!stateGraph.nodeHooks.afterCalls.isEmpty()) {
+                                        if (stateGraph.nodeHooks.afterCalls.hasCallsFor(nodeId)) {
                                             partialResultAfterHook = stateGraph.nodeHooks.afterCalls.apply(
-                                                            context.currentNodeId(),
+                                                            nodeId,
                                                             stateGraph.stateFactory().apply(context.currentState()),
                                                             config,
                                                             returnFromEmbed.asStateData())

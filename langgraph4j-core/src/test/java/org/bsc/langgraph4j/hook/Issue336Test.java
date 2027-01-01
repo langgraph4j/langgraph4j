@@ -142,6 +142,45 @@ public class Issue336Test implements LG4JLoggable {
     }
 
     @Test
+    public void beforeHookOnAnotherNodeDoesNotAppendTheCurrentStateAgain() throws Exception {
+        Map<String, Channel<?>> schema = Map.of("VALUE", Channels.appenderWithDuplicate(ArrayList::new));
+        var workflow = new StateGraph<>(schema, State::new)
+                .addBeforeCallNodeHook("second", (id, state, config) -> completedFuture(Map.of("VALUE", "hook")))
+                .addNode("first", createBlockingNode("one"))
+                .addNode("second", createBlockingNode("two"))
+                .addEdge(START, "first")
+                .addEdge("first", "second")
+                .addEdge("second", END)
+                .compile();
+
+        var result = workflow.invoke(GraphInput.args(Map.of("VALUE", "initial")), RunnableConfig.empty()).orElseThrow();
+
+        assertEquals(List.of("initial", "one", "hook", "two"), result.values());
+    }
+
+    @ParameterizedTest
+    @EnumSource(StreamNodeEnum.class)
+    public void afterHookOnAnotherNodeDoesNotReduceTheStreamResultTwice(StreamNodeEnum stream) throws Exception {
+        Map<String, Channel<?>> schema = Map.of("VALUE",
+                Channels.appenderWithDuplicate(() -> new ArrayList<>(List.of("initial"))));
+        var hook = new AuditHook<State>();
+        var workflow = new StateGraph<>(schema, State::new)
+                .addAfterCallNodeHook("second", hook)
+                .addNode("first", stream.actionFactory.apply("first", List.of("hello")))
+                .addNode("second", createBlockingNode("two"))
+                .addEdge(START, "first")
+                .addEdge("first", "second")
+                .addEdge("second", END)
+                .compile();
+
+        var result = workflow.invoke(GraphInput.noArgs(), RunnableConfig.empty()).orElseThrow();
+
+        assertEquals(1, hook.callCount.get());
+        assertEquals("second", hook.calledAtNode.get());
+        assertEquals(List.of("initial", "streaming_completed", "two"), result.values());
+    }
+
+    @Test
     public void testBlockingNodeAfterHookCalledImmediately() throws Exception {
         // Given
         final Map<String, Channel<?>> schema = Map.of("VALUE", Channels.appender(ArrayList::new));
