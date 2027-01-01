@@ -39,6 +39,8 @@ If an embedded generator returns `CANCELLED`, the parent ends with that result i
 
 Cancellation retains active checkpoints instead of releasing the thread as a normally completed graph. Use the same thread configuration with `GraphInput.resume()` to continue from the retained checkpoint. A running node may have completed and saved its checkpoint before cancellation takes effect.
 
+If a pending node or edge finishes after its stream has been cancelled, the emitter skips the checkpoint write. Cancellation cannot undo a write already in progress in the checkpoint saver.
+
 ## Checking Cancellation
 
 ```java

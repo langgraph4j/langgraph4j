@@ -434,7 +434,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         requireNonNull(config, "config cannot be null");
 
         final var builder = AsyncGeneratorFlow.builder();
-        config.emitterExecutor().ifPresent(builder::emitterExecutor);
+        config.emitterExecutor().ifPresent(builder::executor);
         config.metadata(RunnableConfig.CUSTOM_DISPATCHER, new TypeRef<Dispatcher<State, NodeOutput<State>>>() {
                 })
                 .ifPresent(parent -> builder.cancelledBy(parent.delegate));
@@ -704,7 +704,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
             }
         }
 
-        private Optional<Checkpoint> addCheckpoint(RunnableConfig config, String nodeId, Map<String, Object> state, String nextNodeId) throws Exception {
+        private Optional<Checkpoint> addCheckpoint(AsyncGeneratorFlow.Dispatcher<Output> dispatcher, String nodeId, Map<String, Object> state, String nextNodeId) throws Exception {
             if (compileConfig.checkpointSaver().isPresent()) {
 
                 // Keep the full state when the run pauses after this node, the output is mapped once the run ends
@@ -717,6 +717,10 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         .state(cloneState(filteredState, config))
                         .nextNodeId(nextNodeId)
                         .build();
+                // The thread may already have resumed while the outgoing edge was pending.
+                if (dispatcher.isCancelled()) {
+                    return Optional.empty();
+                }
                 compileConfig.checkpointSaver().get().put(config, cp);
                 return Optional.of(cp);
             }
@@ -863,6 +867,9 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                     .thenApply(TryFunction.Try(result -> {
                         if (result.hasPartialState()) {
                             return awaitCompletion(result.partialState()).thenApply(TryFunction.<Map<String, Object>, AsyncGenerator.Data<Output>, Exception>Try(partial -> {
+                                if ($1.isCancelled()) {
+                                    return AsyncGenerator.Data.done(AsyncGenerator.IsCancellable.CANCELLED);
+                                }
                                 final var embedResult = embedGenerator($1, action, nodeId, clonedState, runnableConfig, partial);
 
                                 if (embedResult.isPresent()) {
@@ -870,7 +877,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                     // The outgoing edge needs the completed node's state.
                                     if (resultFromEmbed.isCancelled() || resultFromEmbed.isInterruptionMetadata()) {
                                         if (action instanceof SubCompiledGraphNodeAction<?> && resultFromEmbed.isInterruptionMetadata()) {
-                                            addCheckpoint(config, SUBGRAPH_INTERRUPTED, context.currentState(), nodeId);
+                                            addCheckpoint($1, SUBGRAPH_INTERRUPTED, context.currentState(), nodeId);
                                         }
                                         log.trace("Execution stopped during embedded generator for nodeId: [{}] result:\n {}",
                                                 nodeId,
@@ -896,7 +903,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                                     context.setCurrentState(nextNodeCommand.update());
                                 }
 
-                                return AsyncGenerator.Data.of(nodeOutput());
+                                return AsyncGenerator.Data.of(nodeOutput($1));
                             }));
                         }
                         return result.interruptionMetadata().thenApply(AsyncGenerator.Data::<Output>done);
@@ -906,8 +913,8 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
         }
 
 
-        private CompletableFuture<Output> nodeOutput() throws Exception {
-            Optional<Checkpoint> cp = addCheckpoint(config, context.currentNodeId(), context.currentState(), context.nextNodeId());
+        private CompletableFuture<Output> nodeOutput(AsyncGeneratorFlow.Dispatcher<Output> dispatcher) throws Exception {
+            Optional<Checkpoint> cp = addCheckpoint(dispatcher, context.currentNodeId(), context.currentState(), context.nextNodeId());
             return completedFuture((cp.isPresent() && config.streamMode() == StreamMode.SNAPSHOTS) ?
                     buildStateSnapshot(cp.get()) :
                     buildNodeOutput(context.currentNodeId(), config))
@@ -1027,7 +1034,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                         context.setNextNodeId(nextNodeCommand.gotoNode());
                         context.setCurrentState(nextNodeCommand.update());
 
-                        var cp = addCheckpoint(config, START, context.currentState(), context.nextNodeId());
+                        var cp = addCheckpoint($1, START, context.currentState(), context.nextNodeId());
 
                         var output = (cp.isPresent() && config.streamMode() == StreamMode.SNAPSHOTS) ?
                                 buildStateSnapshot(cp.get()) :
@@ -1035,6 +1042,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
 
                         context.setCurrentNodeId(context.nextNodeId());
                         nodeExecuted = false;
+
                         $1.dispatchAsync(
                                 AsyncGenerator.Data.of(output));
                         continue;
@@ -1052,7 +1060,7 @@ public final class CompiledGraph<State extends AgentState> implements GraphDefin
                     if (resumeFrom.isPresent() && END.equals(context.nextNodeId())
                             && compileConfig.interruptsAfter().contains(resumeFrom.get())) {
                         // No subsequent node will save the resumed state.
-                        addCheckpoint(config, resumeFrom.get(), context.currentState(), END);
+                        addCheckpoint($1, resumeFrom.get(), context.currentState(), END);
                     }
 
                     // CHECK ON PREVIOUS NODE (also when it routes to END)
