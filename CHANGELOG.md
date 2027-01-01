@@ -2,6 +2,69 @@
 
 
 
+<!-- "name: v1.9.18" is a release tag -->
+
+## [v1.9.18](https://github.com/langgraph4j/langgraph4j/releases/tag/v1.9.18) (2027-01-01)
+
+
+### Bug Fixes
+
+ -  **core**  skip node hooks registered only for other nodes ([be9b41d6df6e7b6](https://github.com/langgraph4j/langgraph4j/commit/be9b41d6df6e7b6a985e73fd174d096a3380c3a8))
+
+ -  **core**  prevent late checkpoints from cancelled graph streams ([0e551e62b37c528](https://github.com/langgraph4j/langgraph4j/commit/0e551e62b37c52800c0db1c404eb3edb3e105013))
+
+ -  **core**  avoid blocking parallel branch workers on async completions ([732ce8476fd1600](https://github.com/langgraph4j/langgraph4j/commit/732ce8476fd1600946ac3aad19ce7e5269cbb115))
+
+ -  **sqlite-saver**  keep the order of checkpoints saved in the same millisecond ([9ba89a23fddbfaa](https://github.com/langgraph4j/langgraph4j/commit/9ba89a23fddbfaa98fee69941a74da26143ce351))
+     > saved_at is written with millisecond precision and was the only sort key,
+     > so checkpoints sharing a value could come back in the wrong order. The
+     > saver takes the first row as the latest checkpoint, so a resumed graph
+     > could restart from an older step and run finished nodes again.
+     > Sort by rowid after saved_at in the thread query of both savers and in
+     > the released tag query of SQLiteSaverV2.
+
+ -  **core**  unescape quoted values in skill front matter ([79b1456fde83267](https://github.com/langgraph4j/langgraph4j/commit/79b1456fde832674189e0dbd56d1f7828ee504c5))
+     > The quotes around a front matter value were stripped but its escapes
+     > were kept: &#x27;the user&#x27;&#x27;s diagram&#x27; came out as &quot;the user&#x27;&#x27;s diagram&quot;, and
+     > a double quoted value kept every backslash escape as written, so
+     > &quot;line one\nline two&quot; had a literal \n and &quot;say \&quot;hi\&quot;&quot; kept its
+     > backslashes.
+     > Resolve the doubled quote of a single quoted value, and the common
+     > escapes of a double quoted one (\&quot; \\ \/ escaped blank, \n \t \r and
+     > \uXXXX), for plain values and list items alike. Any other escape is
+     > kept as written. Single quoted and plain values keep their backslashes.
+
+ -  **spring-ai**  serialize media given by URL ([b9b09e413327878](https://github.com/langgraph4j/langgraph4j/commit/b9b09e413327878b672f7324cc4c338a8bc3096d))
+     > Both serializers called Media.getDataAsByteArray(), which throws when the
+     > data is a string (URI or base64) or a URL, so a user message with an image
+     > URL couldn&#x27;t be stored in the state. The format of byte arrays is unchanged.
+
+
+### Refactor
+
+ -  enhance MediaHandler using enum DataTypeValue instead of constants ([51f404273446658](https://github.com/langgraph4j/langgraph4j/commit/51f40427344665821fff4047a1e51ae6f26e4490))
+    > work on PR #564
+
+
+
+### Documentation
+
+ -  update changelog ([3ffb5ca512fa077](https://github.com/langgraph4j/langgraph4j/commit/3ffb5ca512fa0771f1d6e2f9d1fd06a965bf5ee8))
+
+
+### ALM
+
+ -  bump to next version 1.9.18 ([6aa5edeb4665f91](https://github.com/langgraph4j/langgraph4j/commit/6aa5edeb4665f9195eff1c9c628daecb579e4ca5))
+
+ -  update langchain4j version to 1.26.0 and beta to 1.26.0-beta36 ([5e59f9f6d2565c0](https://github.com/langgraph4j/langgraph4j/commit/5e59f9f6d2565c0ad5106f4ae6d91e189b95296a))
+
+ -  bump to next dev version 1.9-SNAPSHOT ([1f11d67b2b1de54](https://github.com/langgraph4j/langgraph4j/commit/1f11d67b2b1de54443b807e50d5da4f20989566e))
+
+
+
+
+
+
 <!-- "name: v1.9.17" is a release tag -->
 
 ## [v1.9.17](https://github.com/langgraph4j/langgraph4j/releases/tag/v1.9.17) (2026-12-31)
