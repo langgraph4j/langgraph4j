@@ -13,7 +13,7 @@ Run a graph in a unit test and check what it did with [AssertJ]: the nodes it vi
 <dependency>
   <groupId>org.bsc.langgraph4j</groupId>
   <artifactId>langgraph4j-test</artifactId>
-  <version>1.9.17</version>
+  <version>1.9.18</version>
   <scope>test</scope>
 </dependency>
 ```
