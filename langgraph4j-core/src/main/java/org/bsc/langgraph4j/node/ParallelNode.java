@@ -14,7 +14,6 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.util.Objects.requireNonNull;
@@ -125,8 +124,9 @@ public class ParallelNode<State extends AgentState> extends Node<State> {
                                                                            State state,
                                                                            RunnableConfig config,
                                                                            Executor executor) {
-            return CompletableFuture.supplyAsync(() -> evalNodeActionSync(action, state, config).join(), executor);
-
+            // A branch may schedule its completion on the same executor.
+            return CompletableFuture.supplyAsync(() -> evalNodeActionSync(action, state, config), executor)
+                    .thenCompose(Function.identity());
         }
         private Optional<Executor> getExecutor(RunnableConfig config) {
             return config.metadata(nodeId)
