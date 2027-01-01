@@ -327,6 +327,20 @@ public class DynamoDBSaver extends AbstractCheckpointSaver implements LG4JLoggab
         return checkpoints;
     }
 
+    /**
+     * Returns the {@code savedAt} for a new checkpoint: the current time, or the next value after
+     * the highest {@code savedAt} of the thread if the current time is not greater. Checkpoints are
+     * ordered by {@code savedAt}, so two saved in the same millisecond would lose their order.
+     */
+    private static long nextSavedAt(LinkedList<Checkpoint> checkpoints, Checkpoint newCheckpoint) {
+        final long last = checkpoints.stream()
+                .filter(checkpoint -> checkpoint != newCheckpoint)
+                .mapToLong(checkpoint -> checkpoint.savedAt().toEpochMilli())
+                .max()
+                .orElse(0L);
+        return Math.max(System.currentTimeMillis(), last + 1);
+    }
+
     @Override
     protected void insertedCheckpoint(RunnableConfig config,
                                       LinkedList<Checkpoint> checkpoints,
@@ -347,6 +361,7 @@ public class DynamoDBSaver extends AbstractCheckpointSaver implements LG4JLoggab
             payload,
             stateSerializer.contentType(),
             parentCheckpointId,
+            nextSavedAt(checkpoints, checkpoint),
             false  // insert-only: conditional write
         );
     }
@@ -359,10 +374,13 @@ public class DynamoDBSaver extends AbstractCheckpointSaver implements LG4JLoggab
         final long generation = generationOf(threadId, checkpoints);
 
         // Delete the old checkpoint (identified by the config's checkpointId) then insert new
-        config.checkPointId().ifPresent(oldId -> {
+        // The new checkpoint keeps the savedAt of the old one, so its position does not change
+        OptionalLong oldSavedAt = OptionalLong.empty();
+        if (config.checkPointId().isPresent()) {
+            final String oldId = config.checkPointId().get();
             log.debug("Deleting old checkpoint '{}' before update, thread '{}'", oldId, threadId);
-            repository.deleteCheckpoint(threadId, generation, oldId);
-        });
+            oldSavedAt = repository.deleteCheckpoint(threadId, generation, oldId);
+        }
 
         final String parentCheckpointId = config.checkPointId().orElse(null);
         log.debug("Updating checkpoint '{}' for thread '{}' (generation {}, parent='{}')",
@@ -377,6 +395,7 @@ public class DynamoDBSaver extends AbstractCheckpointSaver implements LG4JLoggab
             payload,
             stateSerializer.contentType(),
             parentCheckpointId,
+            oldSavedAt.orElseGet(() -> nextSavedAt(checkpoints, checkpoint)),
             true  // update path: allow overwrite
         );
     }
