@@ -734,4 +734,52 @@ public class DynamoDBSaverTest extends AbstractCheckpointSaverTest {
         assertEquals(0, countThreadItems(saver, threadId));
     }
 
+    private static Checkpoint checkpointOf(String id) {
+        return Checkpoint.builder().id(id).nodeId("node").nextNodeId("next").state(Map.of()).build();
+    }
+
+    private static List<String> idsOf(DynamoDBSaver saver, RunnableConfig config) {
+        return saver.list(config).stream().map(Checkpoint::id).toList();
+    }
+
+    /**
+     * {@code savedAt} is not always greater than the previous one: checkpoints can be saved in the
+     * same millisecond, or the clock can go back. A value in the future covers both.
+     */
+    @Test
+    void testNewCheckpointIsTheLatestEvenIfTheClockDidNotAdvance() throws Exception {
+        var saver = buildSaver(StateSerializerEnum.BINARY);
+        var config = RunnableConfig.builder().threadId("thread-clock").build();
+
+        saver.put(config, checkpointOf("clock-1"));
+        saver.getDynamoDbClient().updateItem(r -> r
+                .tableName(TABLE_NAME)
+                .key(Map.of(
+                        "PK", AttributeValue.builder().s("CHECKPOINT_thread-clock").build(),
+                        "SK", AttributeValue.builder().s("clock-1").build()))
+                .updateExpression("SET savedAt = :savedAt")
+                .expressionAttributeValues(Map.of(":savedAt", AttributeValue.builder()
+                        .n(String.valueOf(System.currentTimeMillis() + 60_000)).build())));
+
+        saver.put(config, checkpointOf("clock-2"));
+        saver.put(config, checkpointOf("clock-3"));
+
+        assertEquals(List.of("clock-3", "clock-2", "clock-1"), idsOf(saver, config));
+    }
+
+    @Test
+    void testUpdatedCheckpointKeepsItsPosition() throws Exception {
+        var saver = buildSaver(StateSerializerEnum.BINARY);
+        var config = RunnableConfig.builder().threadId("thread-update-position").build();
+
+        var firstConfig = saver.put(config, checkpointOf("update-1"));
+        Thread.sleep(5); // distinct timestamps
+        saver.put(config, checkpointOf("update-2"));
+        Thread.sleep(5);
+
+        saver.put(firstConfig, checkpointOf("update-1-new"));
+
+        assertEquals(List.of("update-2", "update-1-new"), idsOf(saver, config));
+        assertEquals("update-2", saver.get(config).orElseThrow().id());
+    }
 }
