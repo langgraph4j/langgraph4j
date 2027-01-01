@@ -387,7 +387,7 @@ Change the LangGraph4j version in your BOM or individual dependencies:
     <dependency>
       <groupId>org.bsc.langgraph4j</groupId>
       <artifactId>langgraph4j-bom</artifactId>
-      <version>2.0.0-beta4</version>
+      <version>2.0.0-beta5</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
