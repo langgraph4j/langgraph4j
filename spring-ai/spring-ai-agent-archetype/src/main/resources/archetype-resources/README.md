@@ -85,7 +85,7 @@ flowchart TD
 <dependency>
     <groupId>org.bsc.langgraph4j</groupId>
     <artifactId>langgraph4j-springai-agentexecutor</artifactId>
-    <version>1.9.17</version>
+    <version>1.9.18</version>
 </dependency>
 ```
 
