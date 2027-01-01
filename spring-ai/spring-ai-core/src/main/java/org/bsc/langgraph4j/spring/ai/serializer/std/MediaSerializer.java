@@ -8,6 +8,8 @@ import org.springframework.util.MimeType;
 import java.io.IOException;
 import java.io.ObjectInput;
 import java.io.ObjectOutput;
+import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
 
 public class MediaSerializer implements NullableObjectSerializer<Media> {
@@ -50,9 +52,17 @@ public class MediaSerializer implements NullableObjectSerializer<Media> {
         var dataLength = in.readInt();
         switch( dataLength ) {
             case TEXT_DATA -> resultBuilder.data( StdSerializer.readUTF(in) );
-            case URL_DATA -> resultBuilder.data( new URL( StdSerializer.readUTF(in) ) );
+            case URL_DATA -> {
+                final var data = StdSerializer.readUTF(in);
+                try {
+                    final var uri = new java.net.URI( data );
+                    resultBuilder.data( uri.toURL() );
+                } catch (URISyntaxException | MalformedURLException  e) {
+                    throw new IOException("Url format '%s' is invalid".formatted(data), e);
+                }
+            }
             default -> {
-                var data = new byte[dataLength];
+                final var data = new byte[dataLength];
                 in.readFully(data);
                 resultBuilder.data(data);
             }
