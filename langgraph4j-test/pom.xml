@@ -11,7 +11,7 @@
     <artifactId>langgraph4j-test</artifactId>
     <packaging>jar</packaging>
     <name>langgraph4j::test</name>
-    <description>Test helpers for Langgraph4j graphs: run a graph and check the path it took</description>
+    <description>Test helpers for Langgraph4j graphs: run a graph and check what it did with AssertJ</description>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
@@ -28,8 +28,21 @@
         </dependency>
 
         <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.25.0</version>
             <scope>test</scope>
         </dependency>
 

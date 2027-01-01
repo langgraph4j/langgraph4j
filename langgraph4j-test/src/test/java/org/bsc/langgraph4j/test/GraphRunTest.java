@@ -1,207 +1,142 @@
 package org.bsc.langgraph4j.test;
 
-import org.bsc.async.AsyncGenerator;
-import org.bsc.async.v5.AsyncGeneratorFlow;
-import org.bsc.langgraph4j.CompileConfig;
-import org.bsc.langgraph4j.CompiledGraph;
+import org.bsc.langgraph4j.GraphRunnerException;
 import org.bsc.langgraph4j.NodeOutput;
 import org.bsc.langgraph4j.RunnableConfig;
-import org.bsc.langgraph4j.StateGraph;
-import org.bsc.langgraph4j.action.AsyncNodeAction;
-import org.bsc.langgraph4j.action.AsyncNodeActionWithConfig;
-import org.bsc.langgraph4j.checkpoint.MemorySaver;
-import org.bsc.langgraph4j.streaming.StreamingOutput;
-import org.bsc.langgraph4j.utils.TryConsumer;
+import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.state.AgentState;
+import org.bsc.langgraph4j.streaming.StreamingOutput;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.IntStream;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
+import java.util.stream.Stream;
 
-import static java.util.concurrent.CompletableFuture.completedFuture;
-import static org.bsc.langgraph4j.StateGraph.END;
-import static org.bsc.langgraph4j.StateGraph.START;
-import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.bsc.langgraph4j.GraphDefinition.END;
+import static org.bsc.langgraph4j.GraphDefinition.START;
 import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.bsc.langgraph4j.action.AsyncNodeActionWithConfig.of;
+import static org.bsc.langgraph4j.test.TestGraphs.singleNode;
 
 class GraphRunTest {
 
-    private static CompiledGraph<AgentState> linear() throws Exception {
-        return new StateGraph<>(AgentState::new)
-                .addNode("a", node_async(state -> Map.of("seen", "a")))
-                .addNode("b", node_async(state -> Map.of("seen", "b")))
-                .addEdge(START, "a")
-                .addEdge("a", "b")
-                .addEdge("b", END)
-                .compile();
-    }
+    private static final GraphNodes GRAPH_NODES = new GraphNodes(Set.of("model"), Set.of());
+    private static final AgentState STATE = new AgentState(Map.of("answer", "42"));
+    private static final IllegalStateException BANK_UNAVAILABLE = new IllegalStateException("bank unavailable");
 
-    /** Refunds up to 100 are paid at once, a manager decides for the others. */
-    private static StateGraph<AgentState> refundDefinition() throws Exception {
-        return new StateGraph<>(AgentState::new)
-                .addNode("check", node_async(state -> Map.of("checked", true)))
-                .addNode("pay", node_async(state -> Map.of("answer", "Refund paid")))
-                .addNode("ask_manager", node_async(state -> Map.of("answer", "Waiting for a manager")))
-                .addEdge(START, "check")
-                .addConditionalEdges("check",
-                        edge_async(state -> state.<Integer>value("amount").orElseThrow() <= 100 ? "small" : "large"),
-                        Map.of("small", "pay", "large", "ask_manager"))
-                .addEdge("pay", END)
-                .addEdge("ask_manager", END);
-    }
-
-    private static CompiledGraph<AgentState> refund() throws Exception {
-        return refundDefinition().compile();
-    }
-
-    private static CompiledGraph<AgentState> refundWithSavedState() throws Exception {
-        return refundDefinition().compile(CompileConfig.builder()
-                .checkpointSaver(new MemorySaver())
-                .releaseThread(false)
-                .build());
+    @Test
+    void shouldThrowWhenGraphNodesIsNull() {
+        assertThatNullPointerException()
+                .isThrownBy(() -> new GraphRun<>(null, List.of(), STATE, false, Optional.empty()))
+                .withMessage("graphNodes cannot be null");
     }
 
     @Test
-    void recordsTheNodesInTheOrderTheyRan() throws Exception {
-        var run = GraphRun.invoke(linear(), Map.of());
-
-        assertEquals(List.of(START, "a", "b", END), run.visitedNodes());
+    void shouldThrowWhenVisitedNodesIsNull() {
+        assertThatNullPointerException()
+                .isThrownBy(() -> new GraphRun<>(GRAPH_NODES, null, STATE, false, Optional.empty()))
+                .withMessage("visitedNodes cannot be null");
     }
 
     @Test
-    void keepsTheFinalState() throws Exception {
-        var run = GraphRun.invoke(linear(), Map.of());
-
-        assertEquals("b", run.finalState().value("seen").orElseThrow());
+    void shouldThrowWhenFinalStateIsNull() {
+        assertThatNullPointerException()
+                .isThrownBy(() -> new GraphRun<>(GRAPH_NODES, List.of(), null, false, Optional.empty()))
+                .withMessage("finalState cannot be null");
     }
 
     @Test
-    void followsTheRouteChosenByAConditionalEdge() throws Exception {
-        GraphRun.invoke(refund(), Map.of("amount", 30))
-                .assertVisitedExactly(START, "check", "pay", END);
-        GraphRun.invoke(refund(), Map.of("amount", 500))
-                .assertVisitedExactly(START, "check", "ask_manager", END);
+    void shouldThrowWhenFailureIsNull() {
+        assertThatNullPointerException()
+                .isThrownBy(() -> new GraphRun<>(GRAPH_NODES, List.of(), STATE, false, null))
+                .withMessage("failure cannot be null");
     }
 
     @Test
-    void visitedExactlyFailsWithBothPaths() throws Exception {
-        var run = GraphRun.invoke(linear(), Map.of());
+    void shouldStayTheSameWhenTheOriginalListIsModified() {
+        var nodes = new ArrayList<>(List.of("model"));
+        var run = new GraphRun<>(GRAPH_NODES, nodes, STATE, false, Optional.empty());
 
-        var error = assertThrows(AssertionError.class, () -> run.assertVisitedExactly(START, "b", END));
-        assertTrue(error.getMessage().contains("[__START__, b, __END__]"), error.getMessage());
-        assertTrue(error.getMessage().contains("[__START__, a, b, __END__]"), error.getMessage());
+        nodes.add("other");
+
+        assertThat(run.visitedNodes()).containsExactly("model").isUnmodifiable();
     }
 
     @Test
-    void visitedInOrderAcceptsGapsButNotAnotherOrder() throws Exception {
-        var run = GraphRun.invoke(linear(), Map.of());
-
-        run.assertVisitedInOrder(START, "b");
-        var error = assertThrows(AssertionError.class, () -> run.assertVisitedInOrder("b", "a"));
-        assertTrue(error.getMessage().contains("[b, a]"), error.getMessage());
+    void shouldKeepTheVisitOrderWhenSeveralNodesRan() throws Exception {
+        assertThat(runOf(List.of(NodeOutput.of("model", STATE), NodeOutput.of("answer", STATE), NodeOutput.of("review", STATE)), Map.of(), null).visitedNodes())
+                .containsExactly("model", "answer", "review");
     }
 
     @Test
-    void endedWithNamesTheLastNodeBeforeEnd() throws Exception {
-        var run = GraphRun.invoke(linear(), Map.of());
-
-        run.assertEndedWith("b");
-        var error = assertThrows(AssertionError.class, () -> run.assertEndedWith("a"));
-        assertEquals("expected the path to end with a but was [__START__, a, b, __END__]", error.getMessage());
+    void shouldIgnoreTheChunksWhenANodeIsStreaming() throws Exception {
+        assertThat(runOf(List.of(new StreamingOutput<>("Hello", "model", STATE, null), NodeOutput.of("model", STATE)), Map.of(), null).visitedNodes())
+                .containsExactly("model");
     }
 
     @Test
-    void runsAsyncNodesToo() throws Exception {
-        var graph = new StateGraph<>(AgentState::new)
-                .addNode("async", (AsyncNodeAction<AgentState>) state -> completedFuture(Map.of("done", true)))
-                .addEdge(START, "async")
-                .addEdge("async", END)
-                .compile();
-
-        GraphRun.invoke(graph, Map.of()).assertVisitedExactly(START, "async", END);
-    }
-
-    private static AsyncNodeActionWithConfig<AgentState> streamingModel(int chunks) {
-        return (state, config) -> {
-            var partialState = new HashMap<String, Object>();
-            partialState.put("content", AsyncGeneratorFlow.<NodeOutput<AgentState>>create(TryConsumer.Try(emitter -> {
-                IntStream.range(0, chunks)
-                        .mapToObj(i -> new StreamingOutput<>("token" + i, "model", state, null))
-                        .forEach(TryConsumer.Try(chunk -> emitter.dispatchSync(AsyncGenerator.Data.of(chunk))));
-                emitter.dispatchSync(AsyncGenerator.Data.done(Map.of("answer", "42")));
-            })));
-            return completedFuture(partialState);
-        };
-    }
-
-    private static CompiledGraph<AgentState> streaming() throws Exception {
-        return new StateGraph<>(AgentState::new)
-                .addNode("model", streamingModel(3))
-                .addEdge(START, "model")
-                .addEdge("model", END)
-                .compile();
+    void shouldIgnoreStartAndEndWhenTheGraphCompleted() throws Exception {
+        assertThat(runOf(List.of(NodeOutput.of(START, STATE), NodeOutput.of("model", STATE), NodeOutput.of(END, STATE)), Map.of(), null).visitedNodes())
+                .containsExactly("model");
     }
 
     @Test
-    void recordsAStreamingNodeOnceWhateverTheNumberOfChunks() throws Exception {
-        GraphRun.invoke(streaming(), Map.of())
-                .assertVisitedExactly(START, "model", END)
-                .assertEndedWith("model");
+    void shouldKeepTheLastStateWhenSeveralNodesChangedIt() throws Exception {
+        assertThat(runOf(List.of(NodeOutput.of(START, new AgentState(Map.of())), NodeOutput.of("model", STATE)), Map.of(), null).finalState())
+                .isSameAs(STATE);
     }
 
     @Test
-    void doesNotTakeTheChunksOfAStreamingNodeForALoop() throws Exception {
-        var run = GraphRun.invoke(streaming(), Map.of());
-
-        assertThrows(AssertionError.class, () -> run.assertVisitedInOrder("model", "model"));
+    void shouldHaveAnEmptyStateWhenTheGraphDidNotStart() throws Exception {
+        assertThat(runOf(List.of(), null, BANK_UNAVAILABLE).finalState().data()).isEmpty();
     }
 
     @Test
-    void recordsANodeStreamingInsideASubgraphOnceWhateverTheNumberOfChunks() throws Exception {
-        var graph = new StateGraph<>(AgentState::new)
-                .addNode("agent", streaming())
-                .addEdge(START, "agent")
-                .addEdge("agent", END)
-                .compile();
-
-        GraphRun.invoke(graph, Map.of())
-                .assertVisitedExactly(START, START, "model", END, "agent", END);
+    void shouldBeInterruptedWhenTheGraphWaitsToBeResumed() throws Exception {
+        assertThat(runOf(List.of(), InterruptionMetadata.builder("model", STATE).build(), null).interrupted()).isTrue();
     }
 
     @Test
-    void runsWithTheGivenConfiguration() throws Exception {
-        var graph = refundWithSavedState();
-        var customer = RunnableConfig.builder().threadId("customer-1").build();
-        var otherCustomer = RunnableConfig.builder().threadId("customer-2").build();
-
-        GraphRun.invoke(graph, Map.of("amount", 500), customer)
-                .assertVisitedExactly(START, "check", "ask_manager", END);
-
-        assertEquals("Waiting for a manager", graph.getState(customer).state().value("answer").orElseThrow());
-        assertTrue(graph.stateOf(otherCustomer).isEmpty());
+    void shouldNotBeInterruptedWhenTheGraphCompleted() throws Exception {
+        assertThat(runOf(List.of(), Map.of(), null).interrupted()).isFalse();
     }
 
     @Test
-    void rejectsANullFinalState() {
-        var error = assertThrows(NullPointerException.class, () -> new GraphRun<>(List.of(), null));
+    void shouldHaveNoFailureWhenTheGraphCompleted() throws Exception {
+        assertThat(runOf(List.of(), Map.of(), null).failure()).isEmpty();
+    }
 
-        assertEquals("finalState cannot be null", error.getMessage());
+    static Stream<Throwable> wrappedFailures() {
+        return Stream.of(
+                BANK_UNAVAILABLE,
+                new CompletionException(BANK_UNAVAILABLE),
+                new ExecutionException(BANK_UNAVAILABLE),
+                new CompletionException(new GraphRunnerException(RunnableConfig.empty(), new ExecutionException(BANK_UNAVAILABLE))));
+    }
+
+    @ParameterizedTest
+    @MethodSource("wrappedFailures")
+    void shouldGiveTheOriginalErrorWhenItIsWrapped(Throwable failure) throws Exception {
+        assertThat(runOf(List.of(), null, failure).failure()).containsSame(BANK_UNAVAILABLE);
     }
 
     @Test
-    void theRecordedPathCannotBeModified() {
-        var nodes = new ArrayList<>(List.of(START, "a", END));
-        var run = new GraphRun<>(nodes, new AgentState(Map.of()));
+    void shouldKeepTheErrorOfTheGraphWhenItHasNoCause() throws Exception {
+        var tooManySteps = new GraphRunnerException(RunnableConfig.empty(), "too many steps");
 
-        nodes.add("b");
+        assertThat(runOf(List.of(), null, new CompletionException(tooManySteps)).failure()).containsSame(tooManySteps);
+    }
 
-        assertEquals(List.of(START, "a", END), run.visitedNodes());
-        assertThrows(UnsupportedOperationException.class, () -> run.visitedNodes().add("b"));
+    private static GraphRun<AgentState> runOf(List<NodeOutput<AgentState>> outputs, Object result, Throwable failure) throws Exception {
+        return new GraphRun<>(singleNode("model", of(node_async(state -> Map.of()))), outputs, result, failure);
     }
 }
