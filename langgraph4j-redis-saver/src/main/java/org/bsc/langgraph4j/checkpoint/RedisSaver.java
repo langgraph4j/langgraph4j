@@ -455,9 +455,9 @@ public class RedisSaver extends AbstractCheckpointSaver implements LG4JLoggable 
         }
         batch.getMap(checkpointKey, StringCodec.INSTANCE).fastPutAsync(SAVED_AT_FIELD, String.valueOf(timestamp));
 
-        // Add to sorted set with timestamp as score
+        // Add to sorted set with a score greater than any other checkpoint of the thread
         String checkpointsKey = keyNamingStrategy.checkpointsKey(threadId);
-        batch.getScoredSortedSet(checkpointsKey, StringCodec.INSTANCE).addAsync(timestamp, checkpointId);
+        batch.getScoredSortedSet(checkpointsKey, StringCodec.INSTANCE).addAsync(nextScore(checkpointsKey, timestamp), checkpointId);
 
         // Execute batch atomically
         batch.execute();
@@ -494,8 +494,11 @@ public class RedisSaver extends AbstractCheckpointSaver implements LG4JLoggable 
             String oldCheckpointKey = keyNamingStrategy.checkpointKey(oldCheckpointId);
             batch.getBucket(oldCheckpointKey, StringCodec.INSTANCE).deleteAsync();
 
-            // Remove from sorted set
+            // Remove from sorted set, the new checkpoint takes the same position
             String checkpointsKey = keyNamingStrategy.checkpointsKey(threadId);
+            Double oldScore = redissonClient.<String>getScoredSortedSet(checkpointsKey, StringCodec.INSTANCE)
+                    .getScore(oldCheckpointId);
+            double score = oldScore != null ? oldScore : nextScore(checkpointsKey, timestamp);
             batch.getScoredSortedSet(checkpointsKey, StringCodec.INSTANCE).removeAsync(oldCheckpointId);
 
             // Insert new checkpoint
@@ -516,8 +519,8 @@ public class RedisSaver extends AbstractCheckpointSaver implements LG4JLoggable 
             }
             batch.getMap(newCheckpointKey, StringCodec.INSTANCE).fastPutAsync(SAVED_AT_FIELD, String.valueOf(timestamp));
 
-            // Add to sorted set with new timestamp
-            batch.getScoredSortedSet(checkpointsKey, StringCodec.INSTANCE).addAsync(timestamp, newCheckpointId);
+            // Add to sorted set with the score of the replaced checkpoint
+            batch.getScoredSortedSet(checkpointsKey, StringCodec.INSTANCE).addAsync(score, newCheckpointId);
 
             // Execute batch atomically
             batch.execute();
@@ -624,6 +627,16 @@ public class RedisSaver extends AbstractCheckpointSaver implements LG4JLoggable 
     @Deprecated(forRemoval = true)
     public Collection<Checkpoint> clearCheckpointsCache( String threadId ) {
         return List.of();
+    }
+
+    /**
+     * Returns the score for a new checkpoint: the timestamp, or the next value after the highest
+     * score of the thread if the timestamp is not greater. Redis orders members with the same score
+     * lexicographically, so checkpoints saved in the same millisecond would lose their order.
+     */
+    private double nextScore(String checkpointsKey, long timestamp) {
+        final Double lastScore = redissonClient.<String>getScoredSortedSet(checkpointsKey, StringCodec.INSTANCE).lastScore();
+        return lastScore == null ? timestamp : Math.max(timestamp, lastScore + 1);
     }
 
     private EncodedState encodeState(Map<String, Object> data) throws IOException {
