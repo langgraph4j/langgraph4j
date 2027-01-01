@@ -14,6 +14,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.net.URI;
+import java.net.URL;
 import java.util.List;
 import java.util.Map;
 
@@ -166,6 +168,90 @@ public class UserMessageSerializeTest {
                 assertEquals(imageData.length, newImageData.length);
                 assertArrayEquals(imageData, newImageData);
 
+            }
+        }
+    }
+
+    private UserMessage writeAndRead( Media media ) throws Exception {
+
+        var userMessage = UserMessage.builder()
+                .text("query text")
+                .media(media)
+                .build();
+
+        var serializer = new SpringAIStateSerializer<>(State::new);
+
+        try (var baos = new ByteArrayOutputStream(); var out = new ObjectOutputStream(baos)) {
+
+            serializer.write(new State(Map.of("messages", List.of(userMessage))), out);
+
+            try (var in = new ObjectInputStream(new ByteArrayInputStream(baos.toByteArray()))) {
+
+                var newState = serializer.read(in);
+
+                assertEquals(1, newState.messages().size());
+
+                return assertInstanceOf(UserMessage.class, newState.messages().get(0));
+            }
+        }
+    }
+
+    @Test
+    public void UserMessageImageUriSerializerTest() throws Exception {
+
+        final var media = Media.builder()
+                .id("image-1")
+                .mimeType(MimeType.valueOf("image/png"))
+                .data(URI.create("https://example.com/image.png"))
+                .build();
+
+        final var newMedia = writeAndRead(media).getMedia().get(0);
+
+        assertEquals("https://example.com/image.png", newMedia.getData());
+        assertEquals(media.getName(), newMedia.getName());
+        assertEquals(media.getId(), newMedia.getId());
+        assertEquals(media.getMimeType(), newMedia.getMimeType());
+    }
+
+    @Test
+    public void UserMessageImageUrlSerializerTest() throws Exception {
+
+        final var url = URI.create("https://example.com/image.png").toURL();
+
+        final var media = Media.builder()
+                .mimeType(MimeType.valueOf("image/png"))
+                .data(url)
+                .build();
+
+        final var newMedia = writeAndRead(media).getMedia().get(0);
+
+        // compare as text: URL.equals() resolves the host name
+        assertInstanceOf(URL.class, newMedia.getData());
+        assertEquals(url.toString(), newMedia.getData().toString());
+    }
+
+    @Test
+    public void readMediaBytesWrittenByPreviousVersionsTest() throws Exception {
+
+        final var data = new byte[]{ 1, 2, 3 };
+
+        try (var baos = new ByteArrayOutputStream(); var out = new ObjectOutputStream(baos)) {
+
+            final var serializer = new MediaSerializer();
+            serializer.writeNullableUTF("image-1", out);
+            serializer.writeNullableUTF("image", out);
+            out.writeUTF("image/png");
+            out.writeInt(data.length);
+            out.write(data);
+            out.flush();
+
+            try (var in = new ObjectInputStream(new ByteArrayInputStream(baos.toByteArray()))) {
+
+                final var media = serializer.read(in);
+
+                assertEquals("image-1", media.getId());
+                assertEquals("image", media.getName());
+                assertArrayEquals(data, media.getDataAsByteArray());
             }
         }
     }

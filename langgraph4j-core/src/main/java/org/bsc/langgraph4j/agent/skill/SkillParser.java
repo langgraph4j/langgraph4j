@@ -302,11 +302,49 @@ public class SkillParser {
 
     private String removeQuotes(String value) {
         if (value.length() >= 2) {
-            if ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'"))) {
-                return value.substring(1, value.length() - 1);
+            if (value.startsWith("\"") && value.endsWith("\"")) {
+                return unescapeDoubleQuoted(value.substring(1, value.length() - 1));
+            }
+            if (value.startsWith("'") && value.endsWith("'")) {
+                // inside single quotes the only escape is a doubled quote
+                return value.substring(1, value.length() - 1).replace("''", "'");
             }
         }
         return value;
+    }
+
+    /**
+     * Resolves the escape sequences of a double quoted value: {@code \"}, {@code \\}, {@code \/}, an escaped
+     * blank, {@code \n}, {@code \t}, {@code \r} and a four digit unicode escape. Any other escape sequence is kept
+     * as written.
+     */
+    private String unescapeDoubleQuoted(String value) {
+        final var result = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c != '\\' || i + 1 == value.length()) {
+                result.append(c);
+                continue;
+            }
+            final char escaped = value.charAt(i + 1);
+            final String replacement = switch (escaped) {
+                case '"', '\\', '/', ' ' -> String.valueOf(escaped);
+                case 'n' -> "\n";
+                case 't' -> "\t";
+                case 'r' -> "\r";
+                case 'u' -> value.length() >= i + 6 && value.substring(i + 2, i + 6).matches("\\p{XDigit}{4}")
+                        ? String.valueOf((char) Integer.parseInt(value.substring(i + 2, i + 6), 16))
+                        : null;
+                default -> null;
+            };
+            if (replacement == null) {
+                result.append(c);
+                continue;
+            }
+            result.append(replacement);
+            i += escaped == 'u' ? 5 : 1;
+        }
+        return result.toString();
     }
 
     /**
