@@ -2,6 +2,7 @@ package org.bsc.langgraph4j.checkpoint;
 
 import org.bsc.langgraph4j.*;
 import org.bsc.langgraph4j.serializer.StateSerializer;
+import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
@@ -11,6 +12,7 @@ import org.sqlite.SQLiteDataSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.bsc.langgraph4j.GraphDefinition.END;
@@ -95,5 +97,31 @@ public class SQLiteSaverTest extends AbstractCheckpointSaverTest {
                     "checkpoints are returned newest first");
         }
     }
-}
 
+    /**
+     * {@code saved_at} has millisecond precision, so checkpoints written in quick succession can share
+     * the same value. The ids are deliberately out of order, so sorting by id cannot give the expected
+     * result by accident.
+     */
+    @Test
+    void checkpointsSavedInTheSameMillisecondAreListedNewestFirst(@TempDir Path directory) throws Exception {
+        var saver = SQLiteSaver.builder()
+                .databasePath(directory.resolve("same-millisecond.db").toString())
+                .stateSerializer(new ObjectStreamStateSerializer<>(AgentState::new))
+                .createTables(true)
+                .build();
+        var config = RunnableConfig.builder().threadId("support").build();
+
+        for (var id : List.of("c", "a", "b")) {
+            saver.put(config, Checkpoint.builder().id(id).nodeId("node_" + id).nextNodeId("next")
+                    .state(Map.of()).build());
+        }
+        try (var connection = saver.datasource().getConnection(); var statement = connection.createStatement()) {
+            assertEquals(3, statement.executeUpdate(
+                    "UPDATE LG4JCheckpoint SET saved_at = '2026-01-01T00:00:00.000Z'"));
+        }
+
+        assertEquals(List.of("b", "a", "c"), saver.list(config).stream().map(Checkpoint::id).toList());
+        assertEquals("b", saver.get(config).orElseThrow().id());
+    }
+}

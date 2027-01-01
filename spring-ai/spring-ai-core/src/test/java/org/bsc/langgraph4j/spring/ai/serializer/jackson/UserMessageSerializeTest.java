@@ -9,6 +9,8 @@ import org.springframework.ai.content.Media;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.util.MimeType;
 
+import java.net.URI;
+import java.net.URL;
 import java.util.List;
 import java.util.Map;
 
@@ -155,5 +157,72 @@ public class UserMessageSerializeTest {
 
     }
 
+    private Media writeAndRead( Media media ) throws Exception {
+
+        var userMessage = UserMessage.builder()
+                .text( "query text" )
+                .media( media )
+                .build();
+
+        var serializer = new SpringAIJacksonStateSerializer<>(State::new);
+
+        var state = new State( Map.of( "messages", List.of(userMessage) ) );
+
+        var newState = serializer.readDataFromString( serializer.writeDataAsString( state.data() ) );
+
+        assertEquals( 1, newState.messages().size() );
+
+        return assertInstanceOf( UserMessage.class, newState.messages().get( 0 ) ).getMedia().get( 0 );
+    }
+
+    @Test
+    public void UserMessageImageUriSerializerTest() throws Exception {
+
+        final var media = Media.builder()
+                .id( "image-1" )
+                .mimeType( MimeType.valueOf("image/png") )
+                .data( URI.create("https://example.com/image.png") )
+                .build();
+
+        final var newMedia = writeAndRead( media );
+
+        assertEquals( "https://example.com/image.png", newMedia.getData() );
+        assertEquals( media.getName(), newMedia.getName() );
+        assertEquals( media.getId(), newMedia.getId() );
+        assertEquals( media.getMimeType(), newMedia.getMimeType() );
+    }
+
+    @Test
+    public void UserMessageImageUrlSerializerTest() throws Exception {
+
+        final var url = URI.create("https://example.com/image.png").toURL();
+
+        final var media = Media.builder()
+                .mimeType( MimeType.valueOf("image/png") )
+                .data( url )
+                .build();
+
+        final var newMedia = writeAndRead( media );
+
+        // compare as text: URL.equals() resolves the host name
+        assertInstanceOf( URL.class, newMedia.getData() );
+        assertEquals( url.toString(), newMedia.getData().toString() );
+    }
+
+    @Test
+    public void readMediaBytesWrittenByPreviousVersionsTest() throws Exception {
+
+        var serializer = new SpringAIJacksonStateSerializer<>(AgentState::new);
+
+        var newState = serializer.readDataFromString( """
+                {"image":{"@type":"org.springframework.ai.content.Media","id":"image-1","name":"image","mimetype":"image/png","data":"AQID"}}
+                """ );
+
+        var media = assertInstanceOf( Media.class, newState.data().get("image") );
+
+        assertEquals( "image-1", media.getId() );
+        assertEquals( "image", media.getName() );
+        assertArrayEquals( new byte[]{ 1, 2, 3 }, media.getDataAsByteArray() );
+    }
 
 }
