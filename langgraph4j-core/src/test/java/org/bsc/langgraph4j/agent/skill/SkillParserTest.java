@@ -475,4 +475,36 @@ class SkillParserTest {
         assertEquals(Map.of("description", "#1 tool for diagrams"), valuesOf("description: #1 tool for diagrams\n"));
     }
 
+    @Test
+    void unescapesQuotedValues() {
+        assertEquals(Map.of(
+                "name", "demo-skill",
+                "description", "Use when the user's diagram needs \"draw.io\" output",
+                "hint", "C:\\tools\\drawio",
+                "allowed-tools", List.of("Bash(echo 'hi')", "Write \"file\"")), valuesOf("""
+                name: demo-skill
+                description: 'Use when the user''s diagram needs "draw.io" output'
+                hint: "C:\\\\tools\\\\drawio"
+                allowed-tools: ['Bash(echo ''hi'')', "Write \\"file\\""]
+                """));
+    }
+
+    @Test
+    void resolvesEscapeSequencesOfDoubleQuotedValues() {
+        assertEquals(Map.of(
+                "description", "line one\nline two\tcaf\u00e9 \\q"), valuesOf("""
+                description: "line one\\nline two\\tcaf\\u00e9 \\q"
+                """));
+    }
+
+    @Test
+    void keepsEscapeLikeTextInSingleQuotedAndPlainValues() {
+        assertEquals(Map.of(
+                "single", "C:\\new\\table",
+                "plain", "C:\\new\\table"), valuesOf("""
+                single: 'C:\\new\\table'
+                plain: C:\\new\\table
+                """));
+    }
+
 }
