@@ -1,5 +1,5 @@
 //DEPS com.fasterxml.jackson.core:jackson-annotations:2.21
-//DEPS org.bsc.langgraph4j:langgraph4j-bom:2.0.0-beta4@pom
+//DEPS org.bsc.langgraph4j:langgraph4j-bom:2.0.0-beta5@pom
 //DEPS org.bsc.langgraph4j:langgraph4j-javelit
 //DEPS org.bsc.langgraph4j:langgraph4j-ag-ui-json
 //DEPS com.ag-ui.community:java-client:0.1.1
