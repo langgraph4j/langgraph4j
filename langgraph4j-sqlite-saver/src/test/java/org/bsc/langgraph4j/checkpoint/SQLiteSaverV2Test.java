@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.sqlite.SQLiteDataSource;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -164,6 +165,38 @@ public class SQLiteSaverV2Test extends AbstractCheckpointSaverTest {
         assertEquals(1, dashboard.tag(firstRow, 1).orElseThrow().version().orElseThrow());
         assertEquals(1, dashboard.lastTag(firstRow).orElseThrow().version().orElseThrow());
         assertTrue(dashboard.tag(firstRow, 2).isEmpty());
+    }
+
+    /**
+     * {@code saved_at} has millisecond precision, so checkpoints written in quick succession can share
+     * the same value. The ids are deliberately out of order, so sorting by id cannot give the expected
+     * result by accident.
+     */
+    @Test
+    void checkpointsSavedInTheSameMillisecondAreListedNewestFirst(@TempDir Path directory) throws Exception {
+        var saver = SQLiteSaverV2.builder()
+                .databasePath(directory.resolve("same-millisecond.db").toString())
+                .stateSerializer(new ObjectStreamStateSerializer<>(AgentState::new))
+                .createTables(true)
+                .build();
+        var config = RunnableConfig.builder().threadId("support").build();
+
+        for (var id : List.of("c", "a", "b")) {
+            saver.put(config, Checkpoint.builder().id(id).nodeId("node_" + id).nextNodeId("next")
+                    .state(Map.of()).build());
+        }
+        try (var connection = saver.datasource().getConnection(); var statement = connection.createStatement()) {
+            assertEquals(3, statement.executeUpdate(
+                    "UPDATE LG4JCheckpoint SET saved_at = '2026-01-01T00:00:00.000Z'"));
+        }
+
+        assertEquals(List.of("b", "a", "c"), saver.list(config).stream().map(Checkpoint::id).toList());
+        assertEquals("b", saver.get(config).orElseThrow().id());
+
+        saver.release(config);
+        var tag = saver.lastTag(config).orElseThrow();
+        assertEquals(List.of("b", "a", "c"), tag.checkpoints().stream().map(Checkpoint::id).toList());
+        assertEquals("b", tag.lastCheckpoint().orElseThrow().id());
     }
 
     @Test
