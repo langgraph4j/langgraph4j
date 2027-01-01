@@ -4,12 +4,82 @@
 
 <!-- "name: Unreleased" is a release tag -->
 
-## [Unreleased](https://github.com/bsorrentino/langgraph4j/releases/tag/Unreleased) (2026-12-28)
+## [Unreleased](https://github.com/bsorrentino/langgraph4j/releases/tag/Unreleased) (2027-01-01)
 
 
 
 
 
+
+
+
+
+
+
+<!-- "name: v2.0.0-beta5" is a release tag -->
+
+## [v2.0.0-beta5](https://github.com/bsorrentino/langgraph4j/releases/tag/v2.0.0-beta5) (2027-01-01)
+
+### Features
+
+ *  merge PR #562 ([30b0688177dfc4a](https://github.com/bsorrentino/langgraph4j/commit/30b0688177dfc4ae04fc1ec7da578fd966a90219))
+
+ *  merge PR #560 ([d8c0edacc57c0bf](https://github.com/bsorrentino/langgraph4j/commit/d8c0edacc57c0bf455fad56b5ed40b8ceb13e500))
+
+ *  merge PR #559 ([ad111582f13fb22](https://github.com/bsorrentino/langgraph4j/commit/ad111582f13fb223b977e2512d098444a7d21f49))
+
+ *  merge PR #552 ([740fa4827b2a381](https://github.com/bsorrentino/langgraph4j/commit/740fa4827b2a3810857146a2c18a7f864030a8f2))
+
+
+### Bug Fixes
+
+ -  merge PR #565 ([f7dcc663da13c9e](https://github.com/bsorrentino/langgraph4j/commit/f7dcc663da13c9eb4cfb5acafcf325da7ff1f158))
+
+ -  merge PR #570 ([9bb3695d2606945](https://github.com/bsorrentino/langgraph4j/commit/9bb3695d2606945b793add74a84ed1cfb75839ec))
+
+ -  merge PR #569 ([67ef86a958b3892](https://github.com/bsorrentino/langgraph4j/commit/67ef86a958b3892c4cbcc1d76c13892e4e289c6e))
+
+ -  merge PR #568 ([d74d86c97d917bc](https://github.com/bsorrentino/langgraph4j/commit/d74d86c97d917bcb49ed2d6cf531113eee368f7e))
+
+ -  merge PR #566 ([ca6132b4ea4dc69](https://github.com/bsorrentino/langgraph4j/commit/ca6132b4ea4dc69747906a86e30c4ce24c1c9c9c))
+
+ -  merge PR #564 ([c00ea2aa6aaa01d](https://github.com/bsorrentino/langgraph4j/commit/c00ea2aa6aaa01d1b5adc5a760fb35f9238c004c))
+
+ -  **FileSystemSaverV2**  increase max string length for JSON parsing ([90335eacc9d83b5](https://github.com/bsorrentino/langgraph4j/commit/90335eacc9d83b59889c88e4afe78c60188749ff))
+     > resolve #558
+
+
+
+### Test
+
+ -  **FileSystemSaverV2Test**  add test for large binary history persistence ([94d6a8bdc806ed4](https://github.com/bsorrentino/langgraph4j/commit/94d6a8bdc806ed458fe057d69db64c2b35d33cdb))
+    > work on #558
+
+
+### Documentation
+
+ -  move core documentation in project core module ([a9efa8a08f8de00](https://github.com/bsorrentino/langgraph4j/commit/a9efa8a08f8de005f6b1138f482529b998d9520e))
+
+ -  update changelog ([0cb2efabc24bf9c](https://github.com/bsorrentino/langgraph4j/commit/0cb2efabc24bf9cc4c4642302c281fe2140afa73))
+
+
+### ALM
+
+ -  bump to next version 2.0.0-beta5 ([77a077a5fd2008c](https://github.com/bsorrentino/langgraph4j/commit/77a077a5fd2008c0e608b6ebc497cd941f581511))
+
+ -  remove deprecated langchain4j-agent-executor module from pom.xml ([788265f3c947423](https://github.com/bsorrentino/langgraph4j/commit/788265f3c947423738a3192e3d0e509e1975cb98))
+
+ -  update langchain4j version to 1.26.0 and beta to 1.26.0-beta36 ([e2880ed74dc9d46](https://github.com/bsorrentino/langgraph4j/commit/e2880ed74dc9d467317e87262c01b6d4685f5077))
+
+ -  update dependencies for langchain4j and spring-ai versions ([7aa2a99c112c11a](https://github.com/bsorrentino/langgraph4j/commit/7aa2a99c112c11abf9fc43f191f9275edafa9981))
+
+ -  simplify documentation preparation by using a dedicated script ([e180ad390caae63](https://github.com/bsorrentino/langgraph4j/commit/e180ad390caae63796f1a0c1f7bc98a94bcd23ea))
+
+ -  streamline documentation copying process by using a script ([ae057587f437251](https://github.com/bsorrentino/langgraph4j/commit/ae057587f437251c885ad1382812b129ddbd1a6f))
+
+ -  add script to automate documentation copying for various modules ([2557e2ff4813ffc](https://github.com/bsorrentino/langgraph4j/commit/2557e2ff4813ffc1ac4fb3586b390d5bbee56219))
+
+ -  bump to next dev version 2.0-SNAPSHOT ([56e8347c18c62e4](https://github.com/bsorrentino/langgraph4j/commit/56e8347c18c62e494178472bf86e63db49b321db))
 
 
 
