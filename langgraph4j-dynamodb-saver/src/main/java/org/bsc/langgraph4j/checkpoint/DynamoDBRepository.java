@@ -15,6 +15,7 @@ import software.amazon.awssdk.services.dynamodb.model.BatchWriteItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.BatchWriteItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.BillingMode;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.DeleteRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.KeySchemaElement;
@@ -24,6 +25,7 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 import software.amazon.awssdk.services.dynamodb.model.ResourceInUseException;
 import software.amazon.awssdk.services.dynamodb.model.ResourceNotFoundException;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
 import software.amazon.awssdk.services.dynamodb.model.WriteRequest;
 
@@ -224,6 +226,7 @@ class DynamoDBRepository {
      * @param payload serialized state bytes
      * @param contentType serializer content-type string
      * @param parentCheckpointId checkpoint ID of the parent for lineage tracking (nullable)
+     * @param savedAt epoch-millis timestamp of the checkpoint, used to order the checkpoints of the thread
      * @param allowOverwrite if false, insert-only (conditional write); if true, overwrite allowed
      */
     void putCheckpoint(String threadId,
@@ -234,6 +237,7 @@ class DynamoDBRepository {
             byte[] payload,
             String contentType,
             String parentCheckpointId,
+            long savedAt,
             boolean allowOverwrite) {
 
         String chunkKey = chunkPK(threadId, checkpointId);
@@ -251,7 +255,7 @@ class DynamoDBRepository {
         metaItem.put("nodeId", s(nodeId));
         metaItem.put("nextNodeId", s(nextNodeId));
         metaItem.put("contentType", s(contentType));
-        metaItem.put("savedAt", n(Instant.now().toEpochMilli()));
+        metaItem.put("savedAt", n(savedAt));
         metaItem.put("ref_loc", s(refLoc));
         metaItem.put("ref_key", s(refKey));
 
@@ -372,15 +376,18 @@ class DynamoDBRepository {
     /**
      * Deletes a single checkpoint: its metadata item. Payload cleanup is
      * handled by the {@link StorageStrategy} during {@code deleteThread}.
+     *
+     * @return the {@code savedAt} of the deleted checkpoint, if it existed
      */
-    void deleteCheckpoint(String threadId, long generation, String checkpointId) {
+    OptionalLong deleteCheckpoint(String threadId, long generation, String checkpointId) {
         // Delete metadata
-        client.deleteItem(r -> r
+        final DeleteItemResponse response = client.deleteItem(r -> r
                 .tableName(tableName)
                 .key(Map.of(
                         "PK", s(checkpointPK(threadId, generation)),
                         "SK", s(checkpointSK(checkpointId))
                 ))
+                .returnValues(ReturnValue.ALL_OLD)
         );
 
         // Delete DynamoDB chunk (best effort — may not exist if S3)
@@ -393,6 +400,11 @@ class DynamoDBRepository {
         );
 
         log.debug("Deleted checkpoint '{}' for thread '{}'", checkpointId, threadId);
+
+        if (response.hasAttributes() && response.attributes().containsKey("savedAt")) {
+            return OptionalLong.of(Long.parseLong(response.attributes().get("savedAt").n()));
+        }
+        return OptionalLong.empty();
     }
 
     // ─── Thread generation operations ────────────────────────────────────────────
