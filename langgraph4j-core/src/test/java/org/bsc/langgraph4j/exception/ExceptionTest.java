@@ -4,11 +4,14 @@ import org.bsc.langgraph4j.*;
 import org.bsc.langgraph4j.annotation.ActionCatalog;
 import org.bsc.langgraph4j.annotation.ActionCatalogRepository;
 import org.bsc.langgraph4j.annotation.NodeAction;
+import org.bsc.langgraph4j.hook.RetryPolicy;
 import org.bsc.langgraph4j.prebuilt.MessagesState;
 import org.bsc.langgraph4j.utils.ExceptionUtils;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.bsc.langgraph4j.GraphDefinition.END;
 import static org.bsc.langgraph4j.GraphDefinition.START;
@@ -85,5 +88,46 @@ public class ExceptionTest {
 
         assertTrue(ExceptionUtils.findCauseByType(ex, OuterException.class).isPresent(),
                 "the exception thrown by the action should be preserved");
+    }
+
+    @Test
+    void testActionExceptionIsRetried() throws GraphStateException {
+
+        class State extends MessagesState<String> {
+            public State(Map<String, Object> initData) {
+                super(initData);
+            }
+        }
+
+        final var attempts = new AtomicInteger();
+
+        class MyActionCatalog implements ActionCatalog {
+            @NodeAction(name = "node_with_exception")
+            public Map<String, Object> nodeAction(State state, RunnableConfig config) {
+                if (attempts.incrementAndGet() < 3) {
+                    throw new IllegalStateException("temporary failure");
+                }
+                return Map.of("messages", "done");
+            }
+        }
+
+        final var repo = ActionCatalogRepository.of(new MyActionCatalog());
+
+        final var retry = RetryPolicy.builder()
+                .retryDelay(Duration.ZERO)
+                .retryOn(IllegalStateException.class)
+                .build();
+
+        final var workflow = new StateGraph<>(MessagesState.SCHEMA, State::new)
+                .add(repo.node("node_with_exception"))
+                .addWrapCallNodeHook("node_with_exception", retry.asHook())
+                .addEdge(START, "node_with_exception")
+                .addEdge("node_with_exception", END)
+                .compile();
+
+        final var result = workflow.invoke(GraphInput.noArgs(), RunnableConfig.empty());
+
+        assertEquals(3, attempts.get());
+        assertEquals("done", result.orElseThrow().lastMessage().orElseThrow());
     }
 }
