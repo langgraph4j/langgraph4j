@@ -27,9 +27,11 @@ public interface ExceptionUtils {
      * @return the deepest cause, or {@code throwable} itself if it has no cause
      * @throws NullPointerException if {@code throwable} is {@code null}
      */
-    static Throwable getRootCause(Throwable throwable) {
-        requireNonNull(throwable);
-        return Stream.iterate(throwable, Objects::nonNull, Throwable::getCause)
+    static Throwable getRootCause( @NonNull Throwable throwable) {
+        return Stream.iterate(
+                        requireNonNull(throwable, "Throwable must not be null"),
+                        Objects::nonNull,
+                        Throwable::getCause)
                 .reduce((first, second) -> second)
                 .orElse(throwable);
     }
@@ -70,22 +72,20 @@ public interface ExceptionUtils {
     /**
      * Strips generic wrapper exceptions to expose the meaningful underlying cause.
      *
-     * <p>Walks the cause chain while {@link #isWrapper(Throwable)} holds and keeps the last
-     * element produced by that walk. Note that the walk only emits throwables that are themselves
-     * wrappers, so the result is the innermost wrapper (the one whose cause is not a wrapper),
-     * not that wrapper's cause.
+     * <p>Walks the cause chain while {@link #isWrapper(Throwable)} holds and returns the first
+     * throwable that is not a wrapper. That throwable keeps its own type and cause chain.
      *
-     * @param e the throwable to unwrap; if {@code null} or not a wrapper it is returned as is
-     * @return the innermost wrapper in the chain, or {@code e} if it is not a wrapper
+     * @param e the throwable to unwrap; must not be {@code null}
+     * @return the wrapped exception, or {@code e} if it is not a wrapper
+     * @throws NullPointerException if {@code e} is {@code null}
      * @see #isWrapper(Throwable)
      */
     static Throwable unwrap( @NonNull Throwable e) {
-        ;
-        return Stream.iterate( requireNonNull(e, "Throwable must not be null"),
-                        ExceptionUtils::isWrapper,
-                        Throwable::getCause)
-                .reduce((first, second) -> second)
-                .orElse(e);
+        var result = requireNonNull(e, "Throwable must not be null");
+        while (isWrapper(result)) {
+            result = result.getCause();
+        }
+        return result;
     }
 
 }
