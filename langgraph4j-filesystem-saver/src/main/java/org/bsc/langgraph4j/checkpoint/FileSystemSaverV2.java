@@ -263,7 +263,7 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
      * @throws IOException if the release directory cannot be listed
      */
     private OptionalInt lastVersion(String ThreadId) throws IOException {
-        final var versionPattern = Pattern.compile("thread-(.+)-v(\\d+)%s$".formatted(extension()));
+        final var versionPattern = Pattern.compile("thread-(.+)-v(\\d+)%s$".formatted(Pattern.quote(extension())));
 
         final var releasedPath = releasedPath();
         if (!Files.exists(releasedPath)) {
@@ -327,7 +327,7 @@ public class FileSystemSaverV2 extends AbstractCheckpointSaver implements LG4JLo
 
         Files.copy(currentPath, releasedPath, StandardCopyOption.REPLACE_EXISTING);
 
-        update( releasedPath.toFile(), false, false, message);
+        update( releasedPath.toFile(), interrupted, error, message);
 
         Files.delete(currentPath);
 

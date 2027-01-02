@@ -1,5 +1,6 @@
 package org.bsc.langgraph4j.checkpoint;
 
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.bsc.langgraph4j.*;
 import org.bsc.langgraph4j.action.InterruptionMetadata;
 import org.bsc.langgraph4j.prebuilt.MessagesState;
@@ -512,6 +513,72 @@ class FileSystemSaverV2Test implements LG4JLoggable {
         } finally {
             java.util.Locale.setDefault(previous);
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(StateSerializerEnum.class)
+    void multipleReleasesIncrementVersionsAndResolveLastTag(StateSerializerEnum stateSerializer, @TempDir Path dir) throws Exception {
+        final var config = RunnableConfig.builder().threadId("multi").build();
+        final var saver = new FileSystemSaverV2(dir, stateSerializer.value);
+
+        saver.put(config, Checkpoint.builder()
+                .id("cp1")
+                .nodeId("node1")
+                .nextNodeId("node2")
+                .state(new AgentState(Map.of()))
+                .build());
+        final var first = saver.release(config);
+        assertEquals(1, first.version().orElseThrow());
+
+        final var latestAfterFirst = saver.lastTag(config);
+        assertTrue(latestAfterFirst.isPresent(), "lastTag should resolve v1 for " + stateSerializer);
+        assertEquals(1, latestAfterFirst.get().version().orElseThrow());
+        assertEquals("cp1", latestAfterFirst.get().lastCheckpoint().orElseThrow().id());
+
+        // Decoy file with a non-dot character where the extension dot belongs must not match lastVersion().
+        final var decoyName = "thread-multi-v99X" + saver.extension().substring(1);
+        Files.writeString(dir.resolve("released").resolve(decoyName), "{}");
+
+        saver.put(config, Checkpoint.builder()
+                .id("cp2")
+                .nodeId("node2")
+                .nextNodeId(END)
+                .state(new AgentState(Map.of()))
+                .build());
+        final var second = saver.release(config);
+        assertEquals(2, second.version().orElseThrow());
+
+        final var latestAfterSecond = saver.lastTag(config);
+        assertTrue(latestAfterSecond.isPresent(), "lastTag should resolve v2 for " + stateSerializer);
+        assertEquals(2, latestAfterSecond.get().version().orElseThrow());
+        assertEquals("cp2", latestAfterSecond.get().lastCheckpoint().orElseThrow().id());
+        assertEquals("cp1", saver.tag(config, 1).orElseThrow().lastCheckpoint().orElseThrow().id());
+    }
+
+    @ParameterizedTest
+    @EnumSource(StateSerializerEnum.class)
+    void releaseOnErrorPersistsErrorFlagAndMessage(StateSerializerEnum stateSerializer, @TempDir Path dir) throws Exception {
+        final var config = RunnableConfig.builder().threadId("err").build();
+        final var saver = new FileSystemSaverV2(dir, stateSerializer.value);
+
+        saver.put(config, Checkpoint.builder()
+                .id("cp1")
+                .nodeId("node1")
+                .nextNodeId("node2")
+                .state(new AgentState(Map.of()))
+                .build());
+
+        final var released = saver.releaseOnError(config, new RuntimeException("boom"));
+        assertEquals(1, released.version().orElseThrow());
+
+        final var archivedFile = dir.resolve("released").resolve("thread-err-v1" + saver.extension());
+        assertTrue(Files.exists(archivedFile));
+
+        final var envelope = new JsonMapper().readTree(archivedFile.toFile());
+        assertFalse(envelope.get("interrupted").asBoolean());
+        assertTrue(envelope.get("error").asBoolean());
+        assertEquals("boom", envelope.get("message").asText());
+        assertEquals("cp1", saver.lastTag(config).orElseThrow().lastCheckpoint().orElseThrow().id());
     }
 
 }
